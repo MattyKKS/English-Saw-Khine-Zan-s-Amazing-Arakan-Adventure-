@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npm run:*)",
+      "Bash(node -e ':*)",
+      "WebSearch",
+      "WebFetch(domain:www.omniglot.com)",
+      "WebFetch(domain:www.gamedev.net)",
+      "WebFetch(domain:arakanlanguage.com)",
+      "WebFetch(domain:medium.com)",
+      "WebFetch(domain:www.joshmorony.com)",
+      "WebFetch(domain:www.academia.edu)",
+      "WebFetch(domain:devmag.org.za)",
+      "WebFetch(domain:www.mariowiki.com)",
+      "WebFetch(domain:crookedpixels.com)",
+      "WebFetch(domain:icewatergames.tumblr.com)",
+      "WebFetch(domain:aclanthology.org)",
+      "WebFetch(domain:www.gamedeveloper.com)",
+      "WebFetch(domain:users.soe.ucsc.edu)",
+      "WebFetch(domain:grokipedia.com)"
+    ]
+  }
+}
