@@ -66,8 +66,10 @@ export class QuizScene extends Phaser.Scene {
       contentY += 130;
     }
 
-    // Question text
-    this.add.text(width / 2, contentY + 18, q.question, {
+    // Question text (bilingual)
+    const isMM = (localStorage.getItem('arakan_lang') ?? 'en') === 'mm';
+    const questionText = (isMM && q.questionMM) ? q.questionMM : q.question;
+    this.add.text(width / 2, contentY + 18, questionText, {
       fontFamily: 'Georgia, serif',
       fontSize: '18px',
       color: '#ffffff',
@@ -82,13 +84,16 @@ export class QuizScene extends Phaser.Scene {
     const btnH = 52;
     const btnGap = 12;
     const gridX = px + 16;
+    const correctIndex = q.options.indexOf(q.answer);
 
     q.options.forEach((opt, i) => {
       const col = i % 2;
       const row = Math.floor(i / 2);
       const bx = gridX + col * (btnW + btnGap) + btnW / 2;
       const by = contentY + row * (btnH + btnGap) + btnH / 2;
-      this.buildAnswerButton(bx, by, btnW, btnH, opt, q.answer);
+      // Show Myanmar label if available; correctness is determined by index, not string match
+      const displayLabel = (isMM && q.optionsMM?.[i]) ? q.optionsMM[i] : opt;
+      this.buildAnswerButton(bx, by, btnW, btnH, displayLabel, i === correctIndex);
     });
 
     // Timer countdown
@@ -120,9 +125,8 @@ export class QuizScene extends Phaser.Scene {
 
   private buildAnswerButton(
     cx: number, cy: number, w: number, h: number,
-    label: string, correctAnswer: string
+    label: string, isCorrect: boolean
   ) {
-    const isCorrect = label === correctAnswer;
     const btn = this.add.rectangle(cx, cy, w, h, 0x1a1a4e, 1)
       .setInteractive({ useHandCursor: true })
       .setStrokeStyle(2, 0x444488);
@@ -166,9 +170,11 @@ export class QuizScene extends Phaser.Scene {
       stroke: '#000', strokeThickness: 3,
     }).setOrigin(0.5);
 
-    // Show fun fact
+    // Show fun fact (bilingual)
     this.time.delayedCall(600, () => {
-      this.showFact(this.data_.question.fact, correct);
+      const isMM = (localStorage.getItem('arakan_lang') ?? 'en') === 'mm';
+      const fact = (isMM && this.data_.question.factMM) ? this.data_.question.factMM : this.data_.question.fact;
+      this.showFact(fact, correct);
     });
   }
 

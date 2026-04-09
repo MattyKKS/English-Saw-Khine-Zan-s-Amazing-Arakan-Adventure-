@@ -42,7 +42,7 @@ export class BootScene extends Phaser.Scene {
     // ── Background images ────────────────────────────────────────────────────
     this.load.image('bg_world1', 'assets/images/bg_world1.jpg');
     this.load.image('bg_world2', 'assets/images/bg_world2.jpg');
-    this.load.image('bg_world3', 'assets/images/bg_world3.jpg');
+    this.load.image('bg_world3', 'assets/images/bg_world3.png');
     this.load.image('bg_world4', 'assets/images/bg_world4.jpg');
     this.load.image('bg_world5', 'assets/images/bg_world5.jpg');
 

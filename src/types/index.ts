@@ -10,19 +10,24 @@ export interface Question {
   world: number;
   stage: number;
   type: QuestionType;
-  question: string;
-  imageKey?: string; // key matching a preloaded Phaser texture
-  options: string[];
-  answer: string;
-  fact: string;
+  question: string;       // English
+  questionMM?: string;    // Burmese
+  imageKey?: string;
+  options: string[];      // English options
+  optionsMM?: string[];   // Burmese options (same order as options[])
+  answer: string;         // must match one of options exactly
+  fact: string;           // English fun fact
+  factMM?: string;        // Burmese fun fact
 }
 
 export interface World {
   id: number;
   name: string;
+  nameMM: string;
   subtitle: string;
-  bgKey: string;       // background texture key for this world
-  accentColor: number; // Phaser hex color for UI theming
+  subtitleMM: string;
+  bgKey: string;
+  accentColor: number;
   stages: Stage[];
 }
 
@@ -31,7 +36,6 @@ export interface Stage {
   stage: number;
   label: string;
   questions: Question[];
-  unlocked: boolean;
 }
 
 export interface GameState {

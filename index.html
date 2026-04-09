@@ -3,24 +3,113 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+
+    <!--
+      viewport: cover the entire screen, no zoom, no gaps.
+      viewport-fit=cover handles iPhone notch / Dynamic Island.
+    -->
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0, maximum-scale=1.0,
+                   user-scalable=no, viewport-fit=cover" />
+
+    <!-- Tell iOS Safari to run full-screen when added to home screen -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Android full-screen hint -->
+    <meta name="mobile-web-app-capable" content="yes" />
+
+    <!-- Lock orientation to landscape via Web Screen Orientation API (best-effort) -->
+    <meta name="screen-orientation" content="landscape" />
+
     <title>Arakan Quest</title>
+
+    <!-- FBInstant SDK is injected automatically by Facebook's platform.
+         Do NOT add it here — it breaks localhost dev. -->
+
     <style>
-      * { margin: 0; padding: 0; box-sizing: border-box; }
-      body {
+      /* ── Reset ────────────────────────────────────────────────── */
+      *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
         background: #0d0d2e;
+        /* Extend into notch / Dynamic Island area on iOS */
+        padding: env(safe-area-inset-top)
+                 env(safe-area-inset-right)
+                 env(safe-area-inset-bottom)
+                 env(safe-area-inset-left);
+      }
+
+      /* ── Game container fills the whole window ────────────────── */
+      #game-container {
+        position: fixed;
+        inset: 0;
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 100vw;
-        height: 100vh;
-        overflow: hidden;
       }
-      #game-container canvas { display: block; }
+
+      /* Phaser canvas: stretch to fill, no letterboxing */
+      #game-container canvas {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: fill;   /* exact fill — Phaser handles aspect ratio internally */
+      }
+
+      /* ── Portrait / rotate overlay ────────────────────────────── */
+      #rotate-msg {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: #0d0d2e;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        color: #f5a623;
+        font-family: Georgia, serif;
+        text-align: center;
+        padding: 24px;
+      }
+      #rotate-msg .icon { font-size: 72px; animation: spin 2s ease-in-out infinite alternate; }
+      #rotate-msg h2    { font-size: 26px; }
+      #rotate-msg p     { font-size: 16px; color: #aaaaaa; }
+
+      @keyframes spin {
+        from { transform: rotate(-20deg); }
+        to   { transform: rotate(20deg); }
+      }
+
+      /* Show overlay only when the screen is actually portrait */
+      @media (orientation: portrait) {
+        #rotate-msg       { display: flex; }
+        #game-container   { display: none; }
+      }
     </style>
   </head>
   <body>
+
+    <!-- Shown in portrait, hides in landscape automatically via CSS -->
+    <div id="rotate-msg">
+      <div class="icon">📱↔️</div>
+      <h2>Please rotate your device</h2>
+      <p>Arakan Quest is designed for landscape mode.<br>Turn your phone sideways to play!</p>
+    </div>
+
     <div id="game-container"></div>
     <script type="module" src="/src/main.ts"></script>
+
+    <script>
+      // Request landscape lock via Screen Orientation API where supported
+      // (Chrome Android, some Samsung browsers). iOS ignores it — CSS handles iOS.
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {/* not supported — CSS overlay handles it */});
+      }
+    </script>
   </body>
 </html>

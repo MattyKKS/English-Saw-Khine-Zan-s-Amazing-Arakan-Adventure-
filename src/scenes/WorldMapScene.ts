@@ -3,7 +3,7 @@ import { WORLDS } from '../data/questions';
 import type { World } from '../types';
 
 const CARD_W = 200;
-const CARD_H = 140;
+const CARD_H = 168;   // taller to accommodate 2-line world names in Myanmar
 const CARD_GAP = 24;
 const COLS = 3;
 
@@ -14,6 +14,7 @@ export class WorldMapScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale;
+    const isMM = (localStorage.getItem('arakan_lang') ?? 'en') === 'mm';
 
     // Background gradient
     const bg = this.add.graphics();
@@ -29,7 +30,7 @@ export class WorldMapScene extends Phaser.Scene {
     }
 
     // Title
-    this.add.text(width / 2, 48, 'ARAKAN QUEST', {
+    this.add.text(width / 2, 48, isMM ? 'အာရကန် ဘုရင့်နိုင်ငံ' : 'ARAKAN QUEST', {
       fontFamily: 'Georgia, serif',
       fontSize: '40px',
       color: '#f5a623',
@@ -37,7 +38,7 @@ export class WorldMapScene extends Phaser.Scene {
       strokeThickness: 4,
     }).setOrigin(0.5);
 
-    this.add.text(width / 2, 94, 'Choose your world', {
+    this.add.text(width / 2, 94, isMM ? 'သင်၏ကမ္ဘာကို ရွေးချယ်ပါ' : 'Choose your world', {
       fontFamily: 'Arial',
       fontSize: '18px',
       color: '#aaaaaa',
@@ -53,20 +54,117 @@ export class WorldMapScene extends Phaser.Scene {
       const row = Math.floor(idx / COLS);
       const cx = startX + col * (CARD_W + CARD_GAP);
       const cy = startY + row * (CARD_H + CARD_GAP);
-      this.buildWorldCard(world, cx, cy);
+      this.buildWorldCard(world, cx, cy, isMM);
     });
 
     // High score display
     const hs = parseInt(localStorage.getItem('arakan_highscore') ?? '0', 10);
-    this.add.text(width / 2, height - 32, `Best Score: ${hs}`, {
+    this.add.text(width / 2, height - 32, isMM ? `အမြင့်ဆုံးရမှတ်: ${hs}` : `Best Score: ${hs}`, {
       fontFamily: 'Arial',
       fontSize: '16px',
       color: '#f5a623',
     }).setOrigin(0.5);
+
+    // Language toggle button (top-right)
+    this.buildLangToggle(width, height);
+
+    // Social login buttons (top-left)
+    this.buildSocialButtons();
   }
 
-  private buildWorldCard(world: World, x: number, y: number) {
-    const isUnlocked = world.id === 1 || !!localStorage.getItem(`world_${world.id}_unlocked`);
+  private buildSocialButtons() {
+    const savedName = localStorage.getItem('arakan_player_name');
+
+    if (savedName) {
+      // Show logged-in state
+      this.add.text(16, 20, `👤 ${savedName}`, {
+        fontFamily: 'Arial', fontSize: '14px', color: '#f5a623',
+        backgroundColor: '#00000066', padding: { x: 8, y: 4 },
+      });
+      return;
+    }
+
+    // Facebook
+    const fbBtn = this.add.text(16, 16, '  f  Login', {
+      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
+      backgroundColor: '#1877f2', padding: { x: 8, y: 5 },
+    }).setInteractive({ useHandCursor: true });
+    fbBtn.on('pointerdown', () => this.handleSocialLogin('facebook'));
+
+    // Google
+    const gBtn = this.add.text(16, 50, '  G  Login', {
+      fontFamily: 'Arial', fontSize: '13px', color: '#333333',
+      backgroundColor: '#ffffff', padding: { x: 8, y: 5 },
+    }).setInteractive({ useHandCursor: true });
+    gBtn.on('pointerdown', () => this.handleSocialLogin('google'));
+  }
+
+  private handleSocialLogin(provider: string) {
+    // Facebook Instant Games native auth
+    if (provider === 'facebook' && typeof FBInstant !== 'undefined') {
+      FBInstant.player.getSignedPlayerInfoAsync('arakan_quest')
+        .then((_result: { getPlayerID: () => string; getSignature: () => string }) => {
+          const name = FBInstant.player.getName() ?? 'Player';
+          localStorage.setItem('arakan_player_name', name);
+          this.scene.restart();
+        }).catch(() => {/* ignore */});
+      return;
+    }
+    // Web fallback — prompt name
+    const name = window.prompt('Enter your display name:');
+    if (name && name.trim()) {
+      localStorage.setItem('arakan_player_name', name.trim());
+      this.scene.restart();
+    }
+  }
+
+  private buildLangToggle(width: number, _height: number) {
+    const lang = localStorage.getItem('arakan_lang') ?? 'en';
+    const isMM = lang === 'mm';
+
+    const btnX = width - 80;
+    const btnY = 32;
+
+    // Button background
+    const bg = this.add.graphics();
+    bg.fillStyle(0x1a1a4e, 1);
+    bg.fillRoundedRect(btnX - 52, btnY - 16, 104, 32, 8);
+    bg.lineStyle(1, 0x6666aa, 1);
+    bg.strokeRoundedRect(btnX - 52, btnY - 16, 104, 32, 8);
+
+    // Active side highlight
+    const activeX = isMM ? btnX + 2 : btnX - 50;
+    const activeHighlight = this.add.graphics();
+    activeHighlight.fillStyle(0xf5a623, 0.25);
+    activeHighlight.fillRoundedRect(activeX, btnY - 14, 48, 28, 6);
+
+    // Labels
+    this.add.text(btnX - 26, btnY, 'EN', {
+      fontFamily: 'Arial', fontSize: '13px',
+      color: isMM ? '#888888' : '#f5a623',
+      fontStyle: isMM ? 'normal' : 'bold',
+    }).setOrigin(0.5);
+
+    this.add.text(btnX + 28, btnY, 'မြန်မာ', {
+      fontFamily: 'Arial', fontSize: '13px',
+      color: isMM ? '#f5a623' : '#888888',
+      fontStyle: isMM ? 'bold' : 'normal',
+    }).setOrigin(0.5);
+
+    // Invisible hit zone
+    const hitZone = this.add.rectangle(btnX, btnY, 104, 32, 0x000000, 0)
+      .setInteractive({ useHandCursor: true });
+
+    hitZone.on('pointerdown', () => {
+      const current = localStorage.getItem('arakan_lang') ?? 'en';
+      localStorage.setItem('arakan_lang', current === 'mm' ? 'en' : 'mm');
+      this.scene.restart();
+    });
+  }
+
+  private buildWorldCard(world: World, x: number, y: number, isMM = false) {
+    // World card is "open" (shows accent colours) when any stage is reachable
+    const isUnlocked = true; // All worlds show stage 1 from the start
 
     // Card background
     const card = this.add.graphics();
@@ -91,30 +189,60 @@ export class WorldMapScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     // World name & subtitle
-    this.add.text(x + 56, y + 24, world.name, {
+    const displayName     = (isMM && world.nameMM)     ? world.nameMM     : world.name;
+    const displaySubtitle = (isMM && world.subtitleMM) ? world.subtitleMM : world.subtitle;
+
+    // Name: 2 lines max at 13px ≈ 32px tall; subtitle sits 34px below name top
+    this.add.text(x + 56, y + 20, displayName, {
       fontFamily: 'Georgia',
       fontSize: '13px',
       color: isUnlocked ? '#ffffff' : '#666688',
       wordWrap: { width: CARD_W - 64 },
+      lineSpacing: 2,
     });
 
-    this.add.text(x + 56, y + 44, world.subtitle, {
+    this.add.text(x + 56, y + 58, displaySubtitle, {
       fontFamily: 'Arial',
       fontSize: '11px',
       color: isUnlocked ? '#aaaaaa' : '#444466',
+      wordWrap: { width: CARD_W - 64 },
     });
 
-    // Stage dots
-    const dotY = y + CARD_H - 28;
+    // Stage dots — 5 per world, evenly spaced inside the card
+    const dotCount  = world.stages.length;
+    const dotRadius = 11;
+    const dotSpacing = (CARD_W - 24) / dotCount;   // ~35px for 5 dots in 200px card
+    const dotRowY = y + CARD_H - 26;
+
     world.stages.forEach((stage, si) => {
-      const stageUnlocked = isUnlocked && (si === 0 || !!localStorage.getItem(`stage_${world.id}_${stage.stage}_unlocked`));
-      const dotX = x + 24 + si * 52;
-      const dot = this.add.circle(dotX, dotY, 14, stageUnlocked ? world.accentColor : 0x333355);
-      this.add.text(dotX, dotY, stage.label, {
-        fontFamily: 'Arial',
-        fontSize: '11px',
-        color: stageUnlocked ? '#ffffff' : '#555577',
-      }).setOrigin(0.5);
+      // Stage 1 always open; later stages require progression save
+      const stageUnlocked = si === 0 || !!localStorage.getItem(`stage_${world.id}_${stage.stage}_unlocked`);
+      const dotX = x + 12 + dotSpacing * si + dotSpacing / 2;
+
+      // Connector line between dots
+      if (si < dotCount - 1) {
+        const lineGfx = this.add.graphics();
+        lineGfx.lineStyle(2, stageUnlocked ? world.accentColor : 0x333355, 0.4);
+        lineGfx.beginPath();
+        lineGfx.moveTo(dotX + dotRadius, dotRowY);
+        lineGfx.lineTo(dotX + dotSpacing - dotRadius, dotRowY);
+        lineGfx.strokePath();
+      }
+
+      const dot = this.add.circle(dotX, dotRowY, dotRadius, stageUnlocked ? world.accentColor : 0x2a2a4a);
+
+      // Completed stages get a star inside
+      if (stageUnlocked && si < dotCount - 1) {
+        this.add.text(dotX, dotRowY, '★', {
+          fontFamily: 'Arial', fontSize: '10px',
+          color: '#ffffff',
+        }).setOrigin(0.5);
+      } else {
+        this.add.text(dotX, dotRowY, String(stage.stage), {
+          fontFamily: 'Arial', fontSize: '10px',
+          color: stageUnlocked ? '#ffffff' : '#444466',
+        }).setOrigin(0.5);
+      }
 
       if (stageUnlocked) {
         dot.setInteractive({ useHandCursor: true });
