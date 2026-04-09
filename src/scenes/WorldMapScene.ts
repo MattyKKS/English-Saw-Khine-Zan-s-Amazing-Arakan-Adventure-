@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { WORLDS } from '../data/questions';
+import { WORLDS } from '../data/questionCorrect';
 import type { World } from '../types';
 
 const CARD_W = 200;

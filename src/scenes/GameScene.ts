@@ -16,6 +16,7 @@ interface EnemyObj {
   maxHp:       number;
   type:        'small' | 'big';
   question:    Question;
+  question2?:  Question;  // boss second-phase question
   inCombat:    boolean;
   defeated:    boolean;
   patrolLeft:  number;
@@ -30,7 +31,12 @@ interface GapDef { x: number; w: number; }
 interface Coin   { circle: Phaser.GameObjects.Arc; ring: Phaser.GameObjects.Arc; starText: Phaser.GameObjects.Text; collected: boolean; }
 
 // ── World constants ────────────────────────────────────────────────────────────
-const WORLD_W          = 4000;
+const BASE_WORLD_W     = 4000;   // stage-1 width; grows each stage
+// Per-stage world widths: 4000, 5000, 6200, 7600, 9200 (px)
+function stageWorldW(stage: number): number {
+  const widths = [4000, 5000, 6200, 7600, 9200];
+  return widths[Math.min(stage - 1, widths.length - 1)] ?? BASE_WORLD_W;
+}
 const GROUND_Y         = 520;
 const PLAYER_SPD       = 240;
 const JUMP_VEL         = -520;   // single jump
@@ -90,6 +96,7 @@ export class GameScene extends Phaser.Scene {
   private coins:       Coin[]     = [];
   private gapDefs:     GapDef[]   = [];
   private springXs:   number[]   = [];
+  private worldW      = BASE_WORLD_W;
 
   // Keyboard
   private cursors!:   Phaser.Types.Input.Keyboard.CursorKeys;
@@ -139,6 +146,7 @@ export class GameScene extends Phaser.Scene {
     this.coins       = [];
     this.gapDefs     = [];
     this.springXs    = [];
+    this.worldW      = stageWorldW(data.stage);
     this.mobileLeft  = false;
     this.mobileRight = false;
   }
@@ -148,8 +156,8 @@ export class GameScene extends Phaser.Scene {
 
     // ── Camera & physics world ─────────────────────────────────────────────────
     // Extra height so player can fall into pits before world-bounds stops them
-    this.cameras.main.setBounds(0, 0, WORLD_W, height);
-    this.physics.world.setBounds(0, -300, WORLD_W, height + 900);
+    this.cameras.main.setBounds(0, 0, this.worldW, height);
+    this.physics.world.setBounds(0, -300, this.worldW, height + 900);
 
     // ── Background ────────────────────────────────────────────────────────────
     this.bgTile = this.add.tileSprite(0, 0, width, height, this.data_.bgKey)
@@ -177,7 +185,9 @@ export class GameScene extends Phaser.Scene {
     this.placeEnemies();
 
     // Score target: defeat the boss (200) + ~half the small enemies (100 each)
-    const smallCount = this.data_.questions.length - 1;
+    // Enemy count = questions.length - 1; small enemies = that minus 1 for the boss
+    const enemyCount = Math.max(1, this.data_.questions.length - 1);
+    const smallCount = enemyCount - 1;
     this.scoreTarget = 200 + Math.ceil(smallCount * 0.5) * 100;
 
     // ── Goal flag ─────────────────────────────────────────────────────────────
@@ -375,9 +385,10 @@ export class GameScene extends Phaser.Scene {
         this.addCoin(cx, GROUND_Y - 40);
       }
     }
-    // Extra coins on platforms
+    // Extra coins on platforms (scale X to match world width)
+    const platScale = this.worldW / BASE_WORLD_W;
     for (const plat of PLATFORM_DEFS) {
-      if (Math.random() > 0.4) this.addCoin(plat.x, plat.y - 30);
+      if (Math.random() > 0.4) this.addCoin(Math.round(plat.x * platScale), plat.y - 30);
     }
   }
 
@@ -520,7 +531,7 @@ export class GameScene extends Phaser.Scene {
   // ─────────────────────────────────────────────────────────────────────────────
 
   private checkStageComplete() {
-    const goalX = WORLD_W - 220;
+    const goalX = this.worldW - 220;
     if (this.stageWon || this.player.x < goalX - 60) return;
 
     const meetsScore = this.score >= this.scoreTarget;
@@ -552,7 +563,7 @@ export class GameScene extends Phaser.Scene {
     const stage    = this.data_.stage;
     const numGaps  = stage + 2;                   // 3 → 7 gaps
     const gapW     = 150 + stage * 26;            // 176px → 280px
-    const available = WORLD_W - 800;              // usable stretch (leave 400px each end)
+    const available = this.worldW - 800;              // usable stretch (leave 400px each end)
     const spacing  = available / (numGaps + 1);
     return Array.from({ length: numGaps }, (_, i) => ({
       x: Math.round(400 + spacing * (i + 1)),
@@ -567,7 +578,7 @@ export class GameScene extends Phaser.Scene {
       segs.push({ start: segCursor, end: gap.x });
       segCursor = gap.x + gap.w;
     }
-    segs.push({ start: segCursor, end: WORLD_W });
+    segs.push({ start: segCursor, end: this.worldW });
     return segs;
   }
 
@@ -618,34 +629,36 @@ export class GameScene extends Phaser.Scene {
   }
 
   private buildPlatforms() {
-    const gfx = this.add.graphics().setDepth(1);
+    const gfx   = this.add.graphics().setDepth(1);
+    const scale = this.worldW / BASE_WORLD_W;  // stretch platforms to match world width
 
     for (const d of PLATFORM_DEFS) {
+      const px        = Math.round(d.x * scale);  // scaled X position
       const isSpring  = d.spring;
       const topColor  = isSpring ? 0x00e676 : 0x4a7c3f;
       const bodyColor = isSpring ? 0x006b3a : 0x6b4c2a;
 
       gfx.fillStyle(bodyColor, 1);
-      gfx.fillRoundedRect(d.x - d.w / 2, d.y, d.w, 22, 4);
+      gfx.fillRoundedRect(px - d.w / 2, d.y, d.w, 22, 4);
       gfx.fillStyle(topColor, 1);
-      gfx.fillRect(d.x - d.w / 2, d.y, d.w, 8);
+      gfx.fillRect(px - d.w / 2, d.y, d.w, 8);
 
       if (isSpring) {
         // Coil visuals
         gfx.fillStyle(0xffd700, 1);
-        for (let cx = d.x - 24; cx <= d.x + 24; cx += 16) {
+        for (let cx = px - 24; cx <= px + 24; cx += 16) {
           gfx.fillRect(cx - 5, d.y + 8, 10, 12);
         }
-        this.add.text(d.x, d.y - 14, '🌟', { fontSize: '18px' }).setOrigin(0.5).setDepth(2);
-        this.springXs.push(d.x);
+        this.add.text(px, d.y - 14, '🌟', { fontSize: '18px' }).setOrigin(0.5).setDepth(2);
+        this.springXs.push(px);
       } else {
-        for (let tx = d.x - d.w / 2 + 8; tx < d.x + d.w / 2; tx += 20) {
+        for (let tx = px - d.w / 2 + 8; tx < px + d.w / 2; tx += 20) {
           gfx.fillStyle(0x3a6c2f, 1);
           gfx.fillTriangle(tx, d.y, tx + 6, d.y - 8, tx + 12, d.y);
         }
       }
 
-      const plat = this.physics.add.staticImage(d.x, d.y + 11, 'platform');
+      const plat = this.physics.add.staticImage(px, d.y + 11, 'platform');
       plat.setDisplaySize(d.w, 22).setVisible(false).refreshBody();
       this.platforms.add(plat);
     }
@@ -666,12 +679,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private placeEnemies() {
-    const qs    = this.data_.questions;
-    const count = qs.length;
-    const step  = (WORLD_W - 600) / (count + 1);
-    const segs  = this.getGroundSegments();
+    const qs      = this.data_.questions;
+    const total   = qs.length;
+    // Boss uses the last 2 questions; small enemies each use 1.
+    // Total enemies = total - 1  (indices 0 .. total-2, boss = total-2)
+    const count   = Math.max(1, total - 1);
+    const step    = (this.worldW - 600) / (count + 1);
+    const segs    = this.getGroundSegments();
 
-    qs.forEach((q, i) => {
+    for (let i = 0; i < count; i++) {
       const rawX  = 400 + step * (i + 1);
       const isBig = (i === count - 1);
 
@@ -690,11 +706,13 @@ export class GameScene extends Phaser.Scene {
       const patrolLeft  = Math.max(seg.start + 60, x - 180);
       const patrolRight = Math.min(seg.end   - 60, x + 180);
 
-      this.createEnemy(x, q, isBig ? 'big' : 'small', patrolLeft, patrolRight);
-    });
+      // Boss gets questions[count-1] (first fight) and questions[count] (second fight)
+      const q2 = isBig && total > count ? qs[count] : undefined;
+      this.createEnemy(x, qs[i], isBig ? 'big' : 'small', patrolLeft, patrolRight, q2);
+    }
   }
 
-  private createEnemy(worldX: number, question: Question, type: 'small' | 'big', patrolLeft: number, patrolRight: number) {
+  private createEnemy(worldX: number, question: Question, type: 'small' | 'big', patrolLeft: number, patrolRight: number, question2?: Question) {
     const targetH  = type === 'big' ? 120 : 82;
     const srcScale = targetH / 768;
     const spawnY   = GROUND_Y - targetH / 2;
@@ -725,7 +743,7 @@ export class GameScene extends Phaser.Scene {
       sprite, body,
       hp: type === 'big' ? 2 : 1,
       maxHp: type === 'big' ? 2 : 1,
-      type, question,
+      type, question, question2,
       inCombat: false, defeated: false,
       patrolLeft, patrolRight, patrolDir: -1,
       hpBg, hpBar,
@@ -734,7 +752,7 @@ export class GameScene extends Phaser.Scene {
 
   private buildGoal() {
     const gfx = this.add.graphics().setDepth(2);
-    const px  = WORLD_W - 220;
+    const px  = this.worldW - 220;
     gfx.fillStyle(0xf5a623, 1);
     gfx.fillRect(px, GROUND_Y - 240, 10, 240);
     gfx.fillStyle(0xf5a623, 0.9);
@@ -889,10 +907,10 @@ export class GameScene extends Phaser.Scene {
           onComplete: () => enemy.sprite.destroy(),
         });
       } else {
-        // Give boss a fresh question so it doesn't repeat the same one
-        const pool = this.data_.questions.filter(q => q !== enemy.question);
-        if (pool.length > 0) {
-          enemy.question = pool[Math.floor(Math.random() * pool.length)];
+        // Switch boss to its dedicated second-phase question
+        if (enemy.question2) {
+          enemy.question = enemy.question2;
+          enemy.question2 = undefined;
         }
         enemy.sprite.x += 180;
         enemy.inCombat = false;
