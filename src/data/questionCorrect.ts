@@ -33,13 +33,13 @@ export const world1Questions: Question[] = [
     id: 'w1_s1_q3',
     world: 1, stage: 1,
     type: 'MULTIPLE_CHOICE',
-    question: 'What does "Koe Thaung" mean in the name of the Koe Thaung Pagoda?',
-    questionMM: 'ကိုးသောင်းပုထိုးတော်ကြီး၏ အမည်တွင် "ကိုးသောင်း" သည် အဘယ်အရာကို ဆိုလိုသနည်း?',
+    question: 'How many Buddha images are said to be inside the Koe Thaung Pagoda?',
+    questionMM: 'ကိုးသောင်းပုထိုးတော်ကြီးတွင် ဘုရားဆင်းတုတော် အရေအတွက် မည်မျှ ကိန်းဝပ်စံပယ်တော်မူသနည်း?',
     options: ['90,000', '80,000', '100,000', '10,000'],
-    optionsMM: ['ကိုးသောင်း', 'ရှစ်သောင်း', 'တစ်သိန်း', 'တစ်သောင်း'],
+    optionsMM: ['၉၀,၀၀၀', '၈၀,၀၀၀', '၁၀၀,၀၀၀', '၁၀,၀၀၀'],
     answer: '90,000',
-    fact: 'Koe Thaung means 90,000, representing the number of Buddha images inside the temple.',
-    factMM: 'ကိုးသောင်းဆိုသည်မှာ ပုထိုးတော်တွင်းရှိ ဘုရားဆင်းတုတော်အရေအတွက် ၉၀,၀၀၀ ကို ဆိုလိုသည်။',
+    fact: 'The name Koe Thaung means 90,000, representing the number of Buddha images inside the temple.',
+    factMM: 'ကိုးသောင်း ဟူသော အမည်သည် ပုထိုးတော်တွင်းရှိ ဘုရားဆင်းတုတော်အရေအတွက် ၉၀,၀၀၀ ကို ရည်ညွှန်းခြင်းဖြစ်သည်။',
   },
 
   // STAGE 2 (4 Questions)
@@ -1065,17 +1065,17 @@ export const world3Questions: Question[] = [
     fact: 'They wear front-opening blouses buttoned either in the center or on the side.',
     factMM: 'သူတို့သည် အလယ် သို့မဟုတ် ဘေးဘက်တွင် ကြယ်သီးတပ်ထားသော ရှေ့ကွဲအင်္ကျီများကို ဝတ်ဆင်ကြသည်။'
   },
-  {
+ {
     id: 'w3_s5_q9',
     world: 3, stage: 5,
     type: 'MULTIPLE_CHOICE',
-    question: 'What is the "Thanakha" used for during the Thingyan festival eve?',
-    questionMM: 'သင်္ကြန်အကြိုနေ့တွင် "သနပ်ခါး" ကို အဘယ်အရာအတွက် အသုံးပြုသနည်း?',
-    options: ['Grinding for scented water', 'Painting pavilions', 'Cooking desserts', 'Dyeing clothes'],
-    optionsMM: ['နံ့သာရည်သွေးရန်', 'မဏ္ဍပ်များကို ဆေးသုတ်ရန်', 'အချိုပွဲများ ချက်ပြုတ်ရန်', 'အဝတ်အစားများ ဆိုးဆေးချယ်ရန်'],
-    answer: 'Grinding for scented water',
-    fact: 'Thanakha and sandalwood are ground to create scented water for Buddha images.',
-    factMM: 'သနပ်ခါးနှင့် နံ့သာကို သွေး၍ ဘုရားဆင်းတုတော်များအတွက် နံ့သာရည် ပြုလုပ်ကြသည်။'
+    question: 'What traditional event is held on the eve of Rakhine Thingyan to prepare scented water?',
+    questionMM: 'နံ့သာရည်ပြုလုပ်ရန် သင်္ကြန်အကြိုနေ့ညတွင် ကျင်းပလေ့ရှိသော ရခိုင်ရိုးရာပွဲတော်မှာ အဘယ်နည်း?',
+    options: ['Nantha Thway Pwe (Sandalwood grinding)', 'Padauk Pann Kauk (Flower picking)', 'Ye Kazar Pwe (Water playing)', 'Zat Pwe (Theatrical play)'],
+    optionsMM: ['နံ့သာသွေးပွဲ', 'ပိတောက်ပန်းခူးပွဲ', 'ရေကစားပွဲ', 'ဇာတ်ပွဲ'],
+    answer: 'Nantha Thway Pwe (Sandalwood grinding)',
+    fact: 'The Nantha Thway Pwe (Sandalwood Grinding Festival) is a unique Arakanese tradition held on Thingyan eve to make scented water for Buddha images.',
+    factMM: 'နံ့သာသွေးပွဲသည် ဘုရားရေသပ္ပာယ်ရန်အတွက် သင်္ကြန်အကြိုနေ့ညတွင် ကျင်းပလေ့ရှိသော ထူးခြားလှသည့် ရခိုင်ရိုးရာဓလေ့တစ်ခုဖြစ်သည်။'
   },
   {
     id: 'w3_s5_q10',
@@ -1097,12 +1097,12 @@ export const world3Questions: Question[] = [
 // ─────────────────────────────────────────────────────────────────────────────
 export const world4Questions: Question[] = [
 // STAGE 1
-  {
+ {
     id: 'w4_s1_q1',
     world: 4, stage: 1,
     type: 'MULTIPLE_CHOICE',
-    question: 'What is Rakhine Mont Di?',
-    questionMM: 'ရခိုင်မုန့်တီသည် အဘယ်နည်း?',
+    question: 'Which famous spicy fish noodle soup is a staple food of Rakhine State?',
+    questionMM: 'ရခိုင်ပြည်နယ်၏ အဓိကရိုးရာအစားအစာဖြစ်သော စပ်မြိန်သည့် ငါးဟင်းရည်ခေါက်ဆွဲကို မည်သို့ခေါ်သနည်း?',
     options: ['Rakhine Mont Di', 'Mohinga', 'Shan Noodles', 'Nangyi Thoke'],
     optionsMM: ['ရခိုင်မုန့်တီ', 'မုန့်ဟင်းခါး', 'ရှမ်းခေါက်ဆွဲ', 'နန်းကြီးသုပ်'],
     answer: 'Rakhine Mont Di',
@@ -1121,15 +1121,15 @@ export const world4Questions: Question[] = [
     fact: 'Unlike Bagan\'s brick temples, Mrauk-U temples were heavily built with dressed stone.',
     factMM: 'ပုဂံ၏ အုတ်ပုထိုးများနှင့်မတူဘဲ မြောက်ဦးပုထိုးများကို ကျောက်ဆစ်များဖြင့် ခိုင်ခံ့စွာ တည်ဆောက်ထားသည်။'
   },
-  {
+ {
     id: 'w4_s1_q3',
     world: 4, stage: 1,
     type: 'MULTIPLE_CHOICE',
-    question: 'What is "Ngapi daung"?',
-    questionMM: '"ငါးပိထောင်း" ဆိုသည်မှာ အဘယ်နည်း?',
-    options: ['Spicy pounded fish paste', 'Dessert', 'Traditional dance', 'Wooden house'],
-    optionsMM: ['စပ်မြိန်သော ငါးပိထောင်း', 'အချိုပွဲ', 'ရိုးရာအက', 'သစ်သားအိမ်'],
-    answer: 'Spicy pounded fish paste',
+    question: 'Which extremely spicy Rakhine condiment is made by pounding roasted fish paste with green chilies?',
+    questionMM: 'ဖုတ်ထားသောငါးပိကို ငရုတ်သီးစိမ်းတို့နှင့် ရောထောင်းထားသည့် အလွန်စပ်မြိန်သော ရခိုင်ရိုးရာဟင်းခတ်အမည်မှာ အဘယ်နည်း?',
+    options: ['Ngapi Daung', 'Nga Baung Thoke', 'Ngapi Yay', 'Pazun Daung'],
+    optionsMM: ['ငါးပိထောင်း', 'ငါးပေါင်းသုပ်', 'ငါးပိရည်', 'ပုစွန်ထောင်း'],
+    answer: 'Ngapi Daung',
     fact: 'Ngapi daung is an extremely spicy condiment made of fish paste and green chili.',
     factMM: 'ငါးပိထောင်းသည် ငါးပိနှင့် ငရုတ်သီးစိမ်းတို့ဖြင့် ပြုလုပ်ထားသော အလွန်စပ်သည့် ဟင်းခတ်ဖြစ်သည်။'
   },
@@ -1190,12 +1190,12 @@ export const world4Questions: Question[] = [
     world: 4, stage: 3,
     type: 'MULTIPLE_CHOICE',
     question: 'What is "Sut-hnan" in Rakhine culinary tradition?',
-    questionMM: 'ရခိုင်အချက်အပြုတ်ရိုးရာတွင် "ဆွတ်နန်း" ဆိုသည်မှာ အဘယ်နည်း?',
+    questionMM: 'ရခိုင်အချက်အပြုတ်ရိုးရာတွင် "ဆတ်နန်" ဆိုသည်မှာ အဘယ်နည်း?',
     options: ['Millet cooked in sweet milk', 'Fried chicken', 'Pickled tea leaves', 'Spicy salad'],
     optionsMM: ['နွားနို့ချိုဖြင့် ချက်ထားသော ဆပ်', 'ကြက်ကြော်', 'လက်ဖက်စို', 'အသုပ်စပ်စပ်'],
     answer: 'Millet cooked in sweet milk',
     fact: 'Sut-hnan is a traditional sweet made of millet, sweet milk, and raisins.',
-    factMM: 'ဆွတ်နန်းသည် ဆပ်၊ နွားနို့ချိုနှင့် စပျစ်သီးခြောက်တို့ဖြင့် ပြုလုပ်ထားသော ရိုးရာအချိုပွဲဖြစ်သည်။'
+    factMM: 'ဆတ်နန်သည် ဆပ်၊ နွားနို့ချိုနှင့် စပျစ်သီးခြောက်တို့ဖြင့် ပြုလုပ်ထားသော ရိုးရာအချိုပွဲဖြစ်သည်။'
   },
   {
     id: 'w4_s3_q2',
@@ -1209,15 +1209,15 @@ export const world4Questions: Question[] = [
     fact: 'Steeply pitched roofs were traditionally thatched with dhoni or nipa palm leaves.',
     factMM: 'မတ်စောက်သော အမိုးများကို ရိုးရာအားဖြင့် ဓနိရွက်များဖြင့် မိုးလေ့ရှိသည်။'
   },
-  {
+{
     id: 'w4_s3_q3',
     world: 4, stage: 3,
     type: 'MULTIPLE_CHOICE',
-    question: 'Which vegetable is cooked with dried fish and chili in "Khayan thee nga chauk chet"?',
-    questionMM: '"ခရမ်းသီးငါးခြောက်ချက်" တွင် မည်သည့်ဟင်းသီးဟင်းရွက်ကို ငါးခြောက်၊ ငရုတ်သီးတို့နှင့်အတူ ချက်သနည်း?',
-    options: ['Aubergine (Eggplant)', 'Tomato', 'Cabbage', 'Potato'],
-    optionsMM: ['ခရမ်းသီး', 'ခရမ်းချဉ်သီး', 'ဂေါ်ဖီထုပ်', 'အာလူး'],
-    answer: 'Aubergine (Eggplant)',
+    question: 'What is the traditional Rakhine dish made by stewing aubergine (eggplant) with dried fish and spicy chili?',
+    questionMM: 'ခရမ်းသီးကို ငါးခြောက်၊ ငရုတ်သီးတို့နှင့်အတူ စပ်မြိန်စွာ ချက်ပြုတ်ထားသော ရခိုင်ရိုးရာဟင်းလျာကို မည်သို့ခေါ်သနည်း?',
+    options: ['Khayan thee nga chauk chet', 'Ngapi daung', 'Nga baung thoke', 'Rakhine Mont Di'],
+    optionsMM: ['ခရမ်းသီးငါးခြောက်ချက်', 'ငါးပိထောင်း', 'ငါးပေါင်းသုပ်', 'ရခိုင်မုန့်တီ'],
+    answer: 'Khayan thee nga chauk chet',
     fact: 'This traditional dish stews aubergine with dried fish and spicy chili.',
     factMM: 'ဤရိုးရာဟင်းလျာသည် ခရမ်းသီးကို ငါးခြောက်၊ ငရုတ်သီးစပ်စပ်တို့ဖြင့် ချက်ထားခြင်းဖြစ်သည်။'
   },
@@ -1247,17 +1247,17 @@ export const world4Questions: Question[] = [
   },
 
   // STAGE 4 (7 Questions)
-  {
+{
     id: 'w4_s4_q1',
     world: 4, stage: 4,
     type: 'MULTIPLE_CHOICE',
-    question: 'What is the literal translation of "Nga-pyaw-thi-bohn"?',
-    questionMM: '"ငှက်ပျောသီးပေါင်း" ၏ တိုက်ရိုက်ဘာသာပြန်ဆိုချက်မှာ အဘယ်နည်း?',
-    options: ['Stewed bananas', 'Fried rice', 'Fish soup', 'Roasted duck'],
-    optionsMM: ['ပေါင်းထားသော ငှက်ပျောသီးများ', 'ထမင်းကြော်', 'ငါးဟင်းရည်', 'ဘဲကင်'],
-    answer: 'Stewed bananas',
-    fact: 'It is a Rakhine dessert of bananas stewed in milk and coconut.',
-    factMM: '၎င်းသည် နွားနို့နှင့် အုန်းနို့တို့ဖြင့် ပေါင်းထားသော ရခိုင်ငှက်ပျောသီးအချိုပွဲဖြစ်သည်။'
+    question: 'Which Rakhine dessert consists of bananas stewed in milk and coconut milk?',
+    questionMM: 'နွားနို့၊ အုန်းနို့တို့ဖြင့် ငှက်ပျောသီးကို ပေါင်းထားသော ရခိုင်အချိုပွဲကို မည်သို့ခေါ်သနည်း?',
+    options: ['Nga-pyaw-thi-bohn', 'Sut-hnan', 'Saw hlaing mont', 'Mont let saung'],
+    optionsMM: ['ငှက်ပျောသီးပေါင်း', 'ဆွတ်နန်း', 'စောလှိုင်မုန့်', 'မုန့်လက်ဆောင်း'],
+    answer: 'Nga-pyaw-thi-bohn',
+    fact: 'Nga-pyaw-thi-bohn is a delicious Rakhine dessert of bananas stewed in milk and coconut.',
+    factMM: 'ငှက်ပျောသီးပေါင်းသည် နွားနို့နှင့် အုန်းနို့တို့ဖြင့် ပေါင်းထားသော အရသာရှိသည့် ရခိုင်အချိုပွဲဖြစ်သည်။'
   },
   {
     id: 'w4_s4_q2',
@@ -1290,10 +1290,10 @@ export const world4Questions: Question[] = [
     question: 'What type of fish is preferred for authentic Rakhine Mont Di?',
     questionMM: 'စစ်မှန်သော ရခိုင်မုန့်တီအတွက် မည်သည့်ငါးအမျိုးအစားကို ပိုမိုနှစ်သက်ကြသနည်း?',
     options: ['Daggertooth pike conger (Nga-shwe)', 'Catfish', 'Salmon', 'Tilapia'],
-    optionsMM: ['ရွှေငါး (Nga-shwe)', 'ငါးခူ', 'ဆယ်လ်မွန်', 'တီလားပီးယား'],
+    optionsMM: ['ငါးရွှေ (Nga-shwe)', 'ငါးခူ', 'ဆယ်လ်မွန်', 'တီလားပီးယား'],
     answer: 'Daggertooth pike conger (Nga-shwe)',
     fact: 'The Nga-shwe fish is the traditional and preferred choice for the broth.',
-    factMM: 'ရွှေငါးသည် ဟင်းရည်အတွက် ရိုးရာအရ ပိုမိုနှစ်သက်သော ရွေးချယ်မှုဖြစ်သည်။'
+    factMM: 'ငါးရွှေသည် ဟင်းရည်အတွက် ရိုးရာအရ ပိုမိုနှစ်သက်သော ရွေးချယ်မှုဖြစ်သည်။'
   },
   {
     id: 'w4_s4_q5',
