@@ -3,47 +3,91 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="manifest" href="/manifest.json" />
 
-    <!--
-      viewport: cover the entire screen, no zoom, no gaps.
-      viewport-fit=cover handles iPhone notch / Dynamic Island.
-    -->
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0, maximum-scale=1.0,
                    user-scalable=no, viewport-fit=cover" />
 
-    <!-- Tell iOS Safari to run full-screen when added to home screen -->
+    <!-- SEO -->
+    <title>Saw Khine Zan's Amazing Arakan Adventure</title>
+    <meta name="description"
+          content="A fun educational quiz platformer about Arakanese/Rakhine history, culture, and geography — designed for diaspora kids. Play free online!" />
+    <meta name="keywords"
+          content="Arakan, Rakhine, Myanmar, educational game, kids game, quiz game, Arakanese culture, Mrauk-U, history" />
+    <meta name="author" content="Arakan Adventure Team" />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph (Facebook, Discord previews) -->
+    <meta property="og:type"        content="website" />
+    <meta property="og:title"       content="Saw Khine Zan's Amazing Arakan Adventure" />
+    <meta property="og:description" content="Educational quiz platformer about Rakhine heritage — free to play for kids!" />
+    <meta property="og:image"       content="/assets/images/og-cover.jpg" />
+    <meta property="og:url"         content="https://arakanadventure.io" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card"        content="summary_large_image" />
+    <meta name="twitter:title"       content="Saw Khine Zan's Amazing Arakan Adventure" />
+    <meta name="twitter:description" content="Fun educational quiz platformer about Rakhine heritage for kids." />
+    <meta name="twitter:image"       content="/assets/images/og-cover.jpg" />
+
+    <!-- iOS / Android home screen -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-
-    <!-- Android full-screen hint -->
+    <meta name="apple-mobile-web-app-title" content="Arakan Adventure" />
     <meta name="mobile-web-app-capable" content="yes" />
-
-    <!-- Lock orientation to landscape via Web Screen Orientation API (best-effort) -->
     <meta name="screen-orientation" content="landscape" />
 
-    <title>Arakan Quest</title>
+    <!--
+      ══════════════════════════════════════════════════════════════════
+      GOOGLE ADSENSE — CHILD-DIRECTED (COPPA / GDPR-K compliant)
+      ──────────────────────────────────────────────────────────────────
+      BEFORE GOING LIVE: replace every "ca-pub-YOUR-PUBLISHER-ID" with
+      your real ca-pub-XXXXXXXXXXXXXXXX ID, and replace each
+      "YOUR-AD-SLOT-XXX" with the slot IDs from your AdSense dashboard.
 
-    <!-- FBInstant SDK is injected automatically by Facebook's platform.
-         Do NOT add it here — it breaks localhost dev. -->
+      tag_for_child_directed_treatment=1  → COPPA (US kids law)
+      tag_for_under_age_of_consent=1      → GDPR-K (EU kids law)
+      Both flags disable personalised ads and remarketing.
+      ══════════════════════════════════════════════════════════════════
+    -->
+    <script async
+      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-YOUR-PUBLISHER-ID"
+      crossorigin="anonymous">
+    </script>
 
     <style>
-      /* ── Reset ────────────────────────────────────────────────── */
       *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
       html, body {
-        width: 100%;
-        height: 100%;
+        width: 100%; height: 100%;
         overflow: hidden;
         background: #0d0d2e;
-        /* Extend into notch / Dynamic Island area on iOS */
-        padding: env(safe-area-inset-top)
-                 env(safe-area-inset-right)
-                 env(safe-area-inset-bottom)
-                 env(safe-area-inset-left);
+        padding: env(safe-area-inset-top) env(safe-area-inset-right)
+                 env(safe-area-inset-bottom) env(safe-area-inset-left);
       }
 
-      /* ── Game container fills the whole window ────────────────── */
+      /* ── Sidebar ad slots (only on very wide screens) ─────────── */
+      #ad-left, #ad-right {
+        display: none;
+        position: fixed;
+        top: 0; width: 160px; height: 100%;
+        z-index: 10;
+        align-items: center;
+        justify-content: center;
+        background: #0a0a1e;
+      }
+      #ad-left  { left: 0; }
+      #ad-right { right: 0; }
+
+      @media (min-width: 1440px) and (orientation: landscape) {
+        #ad-left, #ad-right { display: flex; }
+        #game-container { left: 160px; right: 160px; }
+      }
+
+      /* ── Game container ───────────────────────────────────────── */
       #game-container {
         position: fixed;
         inset: 0;
@@ -52,12 +96,11 @@
         justify-content: center;
       }
 
-      /* Phaser canvas: stretch to fill, no letterboxing */
       #game-container canvas {
         display: block;
         width: 100% !important;
         height: 100% !important;
-        object-fit: fill;   /* exact fill — Phaser handles aspect ratio internally */
+        object-fit: fill;
       }
 
       /* ── Portrait / rotate overlay ────────────────────────────── */
@@ -85,30 +128,59 @@
         to   { transform: rotate(20deg); }
       }
 
-      /* Show overlay only when the screen is actually portrait */
       @media (orientation: portrait) {
         #rotate-msg       { display: flex; }
         #game-container   { display: none; }
+        #ad-left, #ad-right { display: none; }
       }
+
     </style>
   </head>
   <body>
 
-    <!-- Shown in portrait, hides in landscape automatically via CSS -->
+    <!-- Left sidebar ad (wide screens only) -->
+    <div id="ad-left">
+      <ins class="adsbygoogle"
+           style="display:inline-block;width:160px;height:600px"
+           data-ad-client="ca-pub-YOUR-PUBLISHER-ID"
+           data-ad-slot="YOUR-AD-SLOT-LEFT"
+           data-tag-for-child-directed-treatment="1"
+           data-tag-for-under-age-of-consent="1"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Right sidebar ad (wide screens only) -->
+    <div id="ad-right">
+      <ins class="adsbygoogle"
+           style="display:inline-block;width:160px;height:600px"
+           data-ad-client="ca-pub-YOUR-PUBLISHER-ID"
+           data-ad-slot="YOUR-AD-SLOT-RIGHT"
+           data-tag-for-child-directed-treatment="1"
+           data-tag-for-under-age-of-consent="1"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Portrait overlay -->
     <div id="rotate-msg">
       <div class="icon">📱↔️</div>
       <h2>Please rotate your device</h2>
-      <p>Arakan Quest is designed for landscape mode.<br>Turn your phone sideways to play!</p>
+      <p>Saw Khine Zan's Amazing Arakan Adventure<br>is designed for landscape mode.<br>Turn your phone sideways to play!</p>
     </div>
 
     <div id="game-container"></div>
+
     <script type="module" src="/src/main.ts"></script>
 
     <script>
-      // Request landscape lock via Screen Orientation API where supported
-      // (Chrome Android, some Samsung browsers). iOS ignores it — CSS handles iOS.
       if (screen.orientation && screen.orientation.lock) {
-        screen.orientation.lock('landscape').catch(() => {/* not supported — CSS overlay handles it */});
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+
+      // Register service worker for PWA / offline support
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {/* SW not critical */});
+        });
       }
     </script>
   </body>

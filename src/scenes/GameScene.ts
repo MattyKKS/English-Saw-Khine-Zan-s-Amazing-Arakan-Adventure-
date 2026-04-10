@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { Question } from '../types';
+import { SoundManager } from '../audio/SoundManager';
 
 interface GameSceneData {
   world: number;
@@ -97,6 +98,7 @@ export class GameScene extends Phaser.Scene {
   private gapDefs:     GapDef[]   = [];
   private springXs:   number[]   = [];
   private worldW      = BASE_WORLD_W;
+  private sfx!:       SoundManager;
 
   // Keyboard
   private cursors!:   Phaser.Types.Input.Keyboard.CursorKeys;
@@ -155,6 +157,10 @@ export class GameScene extends Phaser.Scene {
     const { width, height } = this.scale;
 
     // ── Camera & physics world ─────────────────────────────────────────────────
+    // ── Audio ─────────────────────────────────────────────────────────────────
+    this.sfx = new SoundManager(this);
+    this.sfx.startGameBgm();
+
     // Extra height so player can fall into pits before world-bounds stops them
     this.cameras.main.setBounds(0, 0, this.worldW, height);
     this.physics.world.setBounds(0, -300, this.worldW, height + 900);
@@ -272,11 +278,13 @@ export class GameScene extends Phaser.Scene {
         this.playerBody.setVelocityY(JUMP_VEL);
         this.canDoubleJump = true;
         this.spawnDust(this.player.x, GROUND_Y);
+        this.sfx.jump();
       } else if (this.canDoubleJump) {
         // Second jump in air — spend the charge
         this.playerBody.setVelocityY(DOUBLE_JUMP_VEL);
         this.canDoubleJump = false;
         this.floatText(this.player.x, this.player.y - 30, '✦', 0x88ddff);
+        this.sfx.doubleJump();
       }
     }
     // NOTE: canDoubleJump is intentionally NOT reset on landing here.
@@ -296,6 +304,7 @@ export class GameScene extends Phaser.Scene {
         this.canDoubleJump = true;   // grant a bonus double-jump after spring
         this.floatText(this.player.x, this.player.y - 50, '🌟 SUPER JUMP!', 0xf5a623);
         this.cameras.main.shake(120, 0.006);
+        this.sfx.spring();
         break;
       }
     }
@@ -313,6 +322,7 @@ export class GameScene extends Phaser.Scene {
   private onPitFall() {
     this.pitFalling = true;
     this.lives--;
+    this.sfx.playerHit();
 
     // Red flash
     const flash = this.add.rectangle(
@@ -414,6 +424,7 @@ export class GameScene extends Phaser.Scene {
       if (dist < 30) {
         coin.collected = true;
         this.score += 10;
+        this.sfx.coin();
         this.floatText(coin.circle.x, coin.circle.y - 20, '+10 ★', 0xffd700);
         coin.ring.destroy();
         coin.starText.destroy();
@@ -539,6 +550,7 @@ export class GameScene extends Phaser.Scene {
 
     if (meetsScore && meetsBoss) {
       this.stageWon = true;
+      this.sfx.stageComplete();
       this.cameras.main.shake(180, 0.01);
       this.time.delayedCall(500, () => this.finishStage(true));
     } else {
@@ -871,6 +883,7 @@ export class GameScene extends Phaser.Scene {
     this.isQuizOpen = false;
 
     if (correct) {
+      this.sfx.correct();
       const pts = enemy.type === 'big' ? 200 : 100;
       this.score += pts;
       this.floatText(enemy.sprite.x, enemy.sprite.y - 40, `💥 +${pts}`, 0xf5a623);
@@ -879,7 +892,12 @@ export class GameScene extends Phaser.Scene {
       enemy.hp--;
       if (enemy.hp <= 0) {
         enemy.defeated = true;
-        if (enemy.type === 'big') this.bossDefeated = true;
+        if (enemy.type === 'big') {
+          this.bossDefeated = true;
+          this.sfx.bossDefeat();
+        } else {
+          this.sfx.enemyDefeat();
+        }
         enemy.hpBg?.destroy();  enemy.hpBg  = undefined;
         enemy.hpBar?.destroy(); enemy.hpBar = undefined;
         // Explosion particles
@@ -917,6 +935,7 @@ export class GameScene extends Phaser.Scene {
         this.floatText(enemy.sprite.x, enemy.sprite.y - 50, 'Hit again!', 0xe67e22);
       }
     } else {
+      this.sfx.wrong();
       this.lives--;
       this.floatText(this.player.x, this.player.y - 60, '💢 OUCH!', 0xe74c3c);
       this.cameras.main.shake(200, 0.012);
@@ -976,6 +995,7 @@ export class GameScene extends Phaser.Scene {
   private finishStage(won: boolean) {
     if (this.gameOver) return;
     this.gameOver = true;
+    this.sfx.stopBgm();
 
     if (won) {
       const nextStage = this.data_.stage + 1;

@@ -1,15 +1,19 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: './',           // relative paths so the bundle works on FB Instant Games or any CDN
+  base: '/',   // absolute paths for custom domain deployment
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
+    // Split Phaser into its own chunk so the browser can cache it separately
     rollupOptions: {
       output: {
-        // Single JS file — FB Instant Games requires everything in one bundle
-        manualChunks: undefined,
+        manualChunks: {
+          phaser: ['phaser'],
+        },
       },
     },
+    // Increase warning threshold — Phaser is large by design
+    chunkSizeWarningLimit: 3000,
   },
 });

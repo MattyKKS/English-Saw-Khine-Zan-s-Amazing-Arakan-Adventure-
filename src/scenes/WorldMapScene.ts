@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { WORLDS } from '../data/questionCorrect';
 import type { World } from '../types';
+import { SoundManager } from '../audio/SoundManager';
 
 const CARD_W = 200;
 const CARD_H = 168;   // taller to accommodate 2-line world names in Myanmar
@@ -8,11 +9,15 @@ const CARD_GAP = 24;
 const COLS = 3;
 
 export class WorldMapScene extends Phaser.Scene {
+  private sfx!: SoundManager;
+
   constructor() {
     super({ key: 'WorldMapScene' });
   }
 
   create() {
+    this.sfx = new SoundManager(this);
+    this.sfx.startMenuBgm();
     const { width, height } = this.scale;
     const isMM = (localStorage.getItem('arakan_lang') ?? 'en') === 'mm';
 
@@ -30,7 +35,7 @@ export class WorldMapScene extends Phaser.Scene {
     }
 
     // Title
-    this.add.text(width / 2, 48, isMM ? 'အာရကန် ဘုရင့်နိုင်ငံ' : 'ARAKAN QUEST', {
+    this.add.text(width / 2, 48, isMM ? 'စောခိုင်ဇံ၏ အံ့ဖွယ် အာရကန်စွန့်စားခန်း' : "Saw Khine Zan's Amazing Arakan Adventure", {
       fontFamily: 'Georgia, serif',
       fontSize: '40px',
       color: '#f5a623',
@@ -68,8 +73,30 @@ export class WorldMapScene extends Phaser.Scene {
     // Language toggle button (top-right)
     this.buildLangToggle(width, height);
 
+    // Settings button (beside language toggle)
+    this.buildSettingsButton(width);
+
+    // Fullscreen toggle button (beside settings)
+    this.buildFullscreenButton(width);
+
     // Social login buttons (top-left)
     this.buildSocialButtons();
+
+    // Privacy policy link — bottom centre (required for AdSense / kids game compliance)
+    const privacyText = this.add.text(width / 2, height - 14,
+      'Privacy Policy  |  No personal data collected. Ads are child-safe (COPPA/GDPR).',
+      {
+        fontFamily: 'Arial',
+        fontSize: '11px',
+        color: '#666688',
+      }
+    ).setOrigin(0.5, 1).setInteractive({ useHandCursor: true });
+
+    privacyText.on('pointerover', () => privacyText.setColor('#f5a623'));
+    privacyText.on('pointerout',  () => privacyText.setColor('#666688'));
+    privacyText.on('pointerdown', () => {
+      window.open('/privacy.html', '_blank', 'noopener');
+    });
   }
 
   private buildSocialButtons() {
@@ -116,6 +143,181 @@ export class WorldMapScene extends Phaser.Scene {
       localStorage.setItem('arakan_player_name', name.trim());
       this.scene.restart();
     }
+  }
+
+  private buildSettingsButton(width: number) {
+    // ⚙ icon sits to the left of the lang toggle (lang is at width-80, we go width-210)
+    const bx = width - 210;
+    const by = 32;
+
+    // Read saved prefs
+    const getMusicOn = () => localStorage.getItem('arakan_music') !== '0';
+    const getSfxOn   = () => localStorage.getItem('arakan_sfx')   !== '0';
+
+    // ── Gear button ───────────────────────────────────────────────────────────
+    const gearBg = this.add.graphics();
+    const drawGearBg = (hover: boolean) => {
+      gearBg.clear();
+      gearBg.fillStyle(hover ? 0x2a2a6e : 0x1a1a4e, 1);
+      gearBg.fillRoundedRect(bx - 18, by - 16, 36, 32, 8);
+      gearBg.lineStyle(1, 0x6666aa, 1);
+      gearBg.strokeRoundedRect(bx - 18, by - 16, 36, 32, 8);
+    };
+    drawGearBg(false);
+
+    const gearIcon = this.add.text(bx, by, '⚙', {
+      fontFamily: 'Arial', fontSize: '18px', color: '#f5a623',
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    // ── Settings panel (hidden by default) ───────────────────────────────────
+    const panelW = 220;
+    const panelH = 120;
+    const panelX = bx - panelW / 2 + 18;
+    const panelY = by + 24;
+
+    const panelGfx = this.add.graphics().setDepth(50).setVisible(false);
+    const drawPanel = () => {
+      panelGfx.clear();
+      panelGfx.fillStyle(0x0d0d2e, 0.96);
+      panelGfx.fillRoundedRect(panelX, panelY, panelW, panelH, 10);
+      panelGfx.lineStyle(1, 0x6666aa, 1);
+      panelGfx.strokeRoundedRect(panelX, panelY, panelW, panelH, 10);
+    };
+    drawPanel();
+
+    // Row helper — draws one toggle row and returns the hit zone
+    const makeRow = (
+      label: string,
+      rowY: number,
+      isOn: () => boolean,
+      storageKey: string,
+      onToggle: (on: boolean) => void,
+    ) => {
+      const lbl = this.add.text(panelX + 14, rowY, label, {
+        fontFamily: 'Arial', fontSize: '13px', color: '#cccccc',
+      }).setDepth(51).setVisible(false);
+
+      const pill = this.add.graphics().setDepth(51).setVisible(false);
+      const dot  = this.add.circle(0, 0, 7, 0xffffff).setDepth(52).setVisible(false);
+
+      const drawPill = () => {
+        const on = isOn();
+        pill.clear();
+        pill.fillStyle(on ? 0x27ae60 : 0x555577, 1);
+        pill.fillRoundedRect(panelX + panelW - 56, rowY - 1, 42, 18, 9);
+        dot.setPosition(
+          on ? panelX + panelW - 56 + 42 - 12 : panelX + panelW - 56 + 12,
+          rowY + 8,
+        );
+        dot.setFillStyle(on ? 0xffffff : 0x999999);
+      };
+      drawPill();
+
+      // Hit zone over the pill
+      const hit = this.add.rectangle(
+        panelX + panelW - 35, rowY + 8, 46, 22, 0x000000, 0,
+      ).setDepth(53).setInteractive({ useHandCursor: true }).setVisible(false);
+
+      hit.on('pointerdown', () => {
+        const next = !isOn();
+        localStorage.setItem(storageKey, next ? '1' : '0');
+        onToggle(next);
+        drawPill();
+        // Apply immediately to running BGM/SFX
+        if (storageKey === 'arakan_music') {
+          if (next) this.sfx.startMenuBgm(); else this.sfx.stopBgm();
+        }
+      });
+
+      return { lbl, pill, dot, hit };
+    };
+
+    const musicRow = makeRow(
+      '🎵 Music',
+      panelY + 22,
+      getMusicOn,
+      'arakan_music',
+      () => {},
+    );
+    const sfxRow = makeRow(
+      '🔊 Sound FX',
+      panelY + 62,
+      getSfxOn,
+      'arakan_sfx',
+      () => {},
+    );
+
+    const allPanelItems = [
+      panelGfx,
+      musicRow.lbl, musicRow.pill, musicRow.dot, musicRow.hit,
+      sfxRow.lbl,   sfxRow.pill,   sfxRow.dot,   sfxRow.hit,
+    ];
+
+    let open = false;
+    const setPanelVisible = (v: boolean) => {
+      open = v;
+      allPanelItems.forEach(o => o.setVisible(v));
+      drawPanel();
+    };
+
+    gearIcon.on('pointerover', () => drawGearBg(true));
+    gearIcon.on('pointerout',  () => drawGearBg(false));
+    gearIcon.on('pointerdown', () => setPanelVisible(!open));
+
+    // Close panel when clicking elsewhere
+    this.input.on('pointerdown', (_ptr: Phaser.Input.Pointer, targets: Phaser.GameObjects.GameObject[]) => {
+      if (open && !targets.includes(gearIcon) && !allPanelItems.some(o => targets.includes(o))) {
+        setPanelVisible(false);
+      }
+    });
+  }
+
+  private buildFullscreenButton(width: number) {
+    // Sits to the left of the settings button (settings is at width-210, we go width-258)
+    const bx = width - 258;
+    const by = 32;
+
+    const bg = this.add.graphics();
+    const drawBg = (hover: boolean) => {
+      bg.clear();
+      bg.fillStyle(hover ? 0x2a2a6e : 0x1a1a4e, 1);
+      bg.fillRoundedRect(bx - 18, by - 16, 36, 32, 8);
+      bg.lineStyle(1, 0x6666aa, 1);
+      bg.strokeRoundedRect(bx - 18, by - 16, 36, 32, 8);
+    };
+    drawBg(false);
+
+    const icon = this.add.text(bx, by,
+      document.fullscreenElement ? '⊡' : '⊞',
+      { fontFamily: 'Arial', fontSize: '16px', color: '#f5a623' }
+    ).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    const updateIcon = () => {
+      icon.setText(document.fullscreenElement ? '⊡' : '⊞');
+    };
+
+    const toggle = () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+
+    icon.on('pointerover', () => drawBg(true));
+    icon.on('pointerout',  () => drawBg(false));
+    icon.on('pointerdown', () => toggle());
+
+    // Update icon when fullscreen state changes externally (e.g. user presses Esc)
+    document.addEventListener('fullscreenchange', updateIcon);
+    this.events.once('shutdown', () =>
+      document.removeEventListener('fullscreenchange', updateIcon)
+    );
+
+    // Keyboard: F = enter fullscreen, Esc is handled natively by browser
+    this.input.keyboard!.on('keydown-F', () => {
+      if (!document.fullscreenElement) toggle();
+    });
   }
 
   private buildLangToggle(width: number, _height: number) {
@@ -249,6 +451,8 @@ export class WorldMapScene extends Phaser.Scene {
         dot.on('pointerover', () => dot.setFillStyle(Phaser.Display.Color.ValueToColor(world.accentColor).lighten(20).color));
         dot.on('pointerout',  () => dot.setFillStyle(world.accentColor));
         dot.on('pointerdown', () => {
+          this.sfx.coin();
+          this.sfx.stopBgm();
           this.scene.start('GameScene', {
             world: world.id,
             stage: stage.stage,

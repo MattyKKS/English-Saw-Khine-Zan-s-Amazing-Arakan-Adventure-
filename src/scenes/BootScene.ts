@@ -17,9 +17,9 @@ export class BootScene extends Phaser.Scene {
     // ── Loading bar ──────────────────────────────────────────────────────────
     this.add.rectangle(width / 2, height / 2 + 40, 400, 20, 0x333333);
     const bar   = this.add.rectangle(width / 2 - 200, height / 2 + 40, 0, 20, 0xf5a623).setOrigin(0, 0.5);
-    this.add.text(width / 2, height / 2, 'Arakan Quest', {
+    this.add.text(width / 2, height / 2, "Saw Khine Zan's Amazing Arakan Adventure", {
       fontFamily: 'Georgia, serif',
-      fontSize: '32px',
+      fontSize: '28px',
       color: '#f5a623',
     }).setOrigin(0.5);
     this.add.text(width / 2, height / 2 - 40, 'Loading…', {
