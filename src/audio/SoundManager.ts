@@ -176,6 +176,18 @@ export class SoundManager {
     this.sweep(380, 190, 0.28, 'square', 0.2);
   }
 
+  /** Quiet growl emitted periodically while an enemy patrols */
+  enemyPatrol() {
+    this.sweep(140, 100, 0.25, 'sawtooth', 0.06);
+    this.tone(80, 0.2, 'square', 0.04, 0.12);
+  }
+
+  /** Alarmed snarl when an enemy first spots the player and starts chasing */
+  enemyAggro() {
+    this.sweep(200, 420, 0.12, 'sawtooth', 0.14);
+    this.sweep(420, 260, 0.15, 'sawtooth', 0.10, 0.12);
+  }
+
   // ── Background music ───────────────────────────────────────────────────────
 
   startMenuBgm() {

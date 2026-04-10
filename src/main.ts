@@ -6,14 +6,12 @@ import { QuizScene }     from './scenes/QuizScene';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
-  // Fixed design canvas — CSS stretches it to fill the screen on every device.
-  // EXPAND grows the viewport if the screen is larger; FIT letterboxes if needed.
   width:  1280,
   height: 720,
   backgroundColor: '#0d0d2e',
   parent: 'game-container',
   scale: {
-    mode:       Phaser.Scale.EXPAND,   // fills wider screens without letterboxing
+    mode:       Phaser.Scale.EXPAND,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   physics: {

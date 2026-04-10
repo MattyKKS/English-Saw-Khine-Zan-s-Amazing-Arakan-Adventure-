@@ -176,8 +176,8 @@
         screen.orientation.lock('landscape').catch(() => {});
       }
 
-      // Register service worker for PWA / offline support
-      if ('serviceWorker' in navigator) {
+      // Register service worker for PWA / offline support (production only)
+      if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('/sw.js').catch(() => {/* SW not critical */});
         });

@@ -8,6 +8,7 @@ interface QuizSceneData {
 }
 
 const TIMER_SECONDS = 15;
+const BTN_COLORS = [0x2ecc40, 0x0074d9, 0xff851b, 0xb10dc9];
 
 export class QuizScene extends Phaser.Scene {
   private data_!: QuizSceneData;
@@ -27,14 +28,17 @@ export class QuizScene extends Phaser.Scene {
   }
 
   create() {
+    // Phaser 3.90 boots ALL scenes at startup — guard against being called with no data
+    if (!this.data_?.question) return;
+
     const { width, height } = this.scale;
 
     // Dark overlay behind panel
     this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.6);
 
-    // Panel
-    const pw = Math.min(640, width - 48);
-    const ph = 420;
+    // Panel — wider + taller so text and buttons are comfortable on mobile/iPad
+    const pw = Math.min(780, width - 40);
+    const ph = Math.min(530, height - 40);
     const px = (width - pw) / 2;
     const py = (height - ph) / 2;
 
@@ -71,18 +75,19 @@ export class QuizScene extends Phaser.Scene {
     const questionText = (isMM && q.questionMM) ? q.questionMM : q.question;
     this.add.text(width / 2, contentY + 18, questionText, {
       fontFamily: 'Georgia, serif',
-      fontSize: '18px',
+      fontSize: '24px',
       color: '#ffffff',
       wordWrap: { width: pw - 40 },
       align: 'center',
+      lineSpacing: 4,
     }).setOrigin(0.5, 0);
 
-    contentY += 76;
+    contentY += 90;
 
     // Answer buttons (2 x 2 grid)
-    const btnW = (pw - 48) / 2;
-    const btnH = 52;
-    const btnGap = 12;
+    const btnW = (pw - 52) / 2;
+    const btnH = 72;
+    const btnGap = 14;
     const gridX = px + 16;
     const correctIndex = q.options.indexOf(q.answer);
 
@@ -93,7 +98,7 @@ export class QuizScene extends Phaser.Scene {
       const by = contentY + row * (btnH + btnGap) + btnH / 2;
       // Show Myanmar label if available; correctness is determined by index, not string match
       const displayLabel = (isMM && q.optionsMM?.[i]) ? q.optionsMM[i] : opt;
-      this.buildAnswerButton(bx, by, btnW, btnH, displayLabel, i === correctIndex);
+      this.buildAnswerButton(bx, by, btnW, btnH, displayLabel, i === correctIndex, i);
     });
 
     // Timer countdown
@@ -106,7 +111,7 @@ export class QuizScene extends Phaser.Scene {
   }
 
   update() {
-    if (this.answered) return;
+    if (!this.data_?.question || this.answered) return;
     const elapsed = this.timerEvent.getElapsed() / 1000;
     const remaining = Math.max(0, TIMER_SECONDS - elapsed);
     const fraction = remaining / TIMER_SECONDS;
@@ -125,29 +130,47 @@ export class QuizScene extends Phaser.Scene {
 
   private buildAnswerButton(
     cx: number, cy: number, w: number, h: number,
-    label: string, isCorrect: boolean
+    label: string, isCorrect: boolean, colorIdx: number
   ) {
-    const btn = this.add.rectangle(cx, cy, w, h, 0x1a1a4e, 1)
-      .setInteractive({ useHandCursor: true })
-      .setStrokeStyle(2, 0x444488);
+    const R     = Math.floor(h / 2);  // full pill shape
+    const color = BTN_COLORS[colorIdx % BTN_COLORS.length]!;
+    const lite  = Phaser.Display.Color.ValueToColor(color).lighten(22).color;
+
+    const gfx = this.add.graphics();
+    const draw = (state: 'idle' | 'hover' | 'correct' | 'wrong') => {
+      gfx.clear();
+      const fill = state === 'correct' ? 0x27ae60
+                 : state === 'wrong'   ? 0xc0392b
+                 : state === 'hover'   ? lite : color;
+      // Drop shadow
+      gfx.fillStyle(0x000000, 0.3);
+      gfx.fillRoundedRect(cx - w / 2 + 3, cy - h / 2 + 6, w, h, R);
+      // Button body
+      gfx.fillStyle(fill, 1);
+      gfx.fillRoundedRect(cx - w / 2, cy - h / 2, w, h, R);
+      // Top shine (only on upper arc, clipped to top 40%)
+      gfx.fillStyle(0xffffff, 0.18);
+      gfx.fillRoundedRect(cx - w / 2 + 8, cy - h / 2 + 5, w - 16, h * 0.38, R);
+    };
+    draw('idle');
 
     this.add.text(cx, cy, label, {
-      fontFamily: 'Arial',
-      fontSize: '14px',
-      color: '#e0e0ff',
-      wordWrap: { width: w - 20 },
+      fontFamily: 'Arial Black, Arial',
+      fontSize: '20px',
+      color: '#ffffff',
+      wordWrap: { width: w - 24 },
       align: 'center',
     }).setOrigin(0.5);
 
-    btn.on('pointerover', () => {
-      if (!this.answered) btn.setFillStyle(0x2a2a6e);
-    });
-    btn.on('pointerout',  () => {
-      if (!this.answered) btn.setFillStyle(0x1a1a4e);
-    });
-    btn.on('pointerdown', () => {
+    const hit = this.add.rectangle(cx, cy, w, h, 0x000000, 0)
+      .setInteractive({ useHandCursor: true });
+
+    hit.on('pointerover', () => { if (!this.answered) draw('hover'); });
+    hit.on('pointerout',  () => { if (!this.answered) draw('idle'); });
+    hit.on('pointerdown', () => {
       if (this.answered) return;
-      this.resolveAnswer(isCorrect, btn);
+      draw(isCorrect ? 'correct' : 'wrong');
+      this.resolveAnswer(isCorrect, hit);
     });
   }
 
@@ -156,19 +179,16 @@ export class QuizScene extends Phaser.Scene {
     this.timerEvent.remove();
 
     const { width, height } = this.scale;
-    const py = (height - 420) / 2;
-
-    if (clickedBtn) {
-      clickedBtn.setFillStyle(correct ? 0x27ae60 : 0xc0392b);
-    }
+    const ph = Math.min(530, height - 40);
+    const py = (height - ph) / 2;
 
     const resultText = correct ? '✓ Correct!' : (clickedBtn ? '✗ Wrong!' : '⏱ Time\'s up!');
     const resultColor = correct ? '#2ecc71' : '#e74c3c';
 
-    this.add.text(width / 2, py + 380, resultText, {
-      fontFamily: 'Georgia', fontSize: '24px', color: resultColor,
+    this.add.text(width / 2, py + ph - 20, resultText, {
+      fontFamily: 'Georgia', fontSize: '28px', color: resultColor,
       stroke: '#000', strokeThickness: 3,
-    }).setOrigin(0.5);
+    }).setOrigin(0.5, 1);
 
     // Show fun fact (bilingual)
     this.time.delayedCall(600, () => {
@@ -180,29 +200,46 @@ export class QuizScene extends Phaser.Scene {
 
   private showFact(fact: string, correct: boolean) {
     const { width, height } = this.scale;
-    const pw = Math.min(640, width - 48);
+    const pw = Math.min(780, width - 40);
+    const ph = Math.min(530, height - 40);
 
     // Dim existing content slightly
-    this.add.rectangle(width / 2, height / 2, pw, 420, 0x000000, 0.5);
+    this.add.rectangle(width / 2, height / 2, pw, ph, 0x000000, 0.5);
 
     const icon = correct ? '💡' : '📖';
-    this.add.text(width / 2, height / 2 - 80, `${icon} Did you know?`, {
-      fontFamily: 'Georgia', fontSize: '22px', color: '#f5a623',
+    this.add.text(width / 2, height / 2 - 100, `${icon} Did you know?`, {
+      fontFamily: 'Georgia', fontSize: '26px', color: '#f5a623',
+      stroke: '#000', strokeThickness: 2,
     }).setOrigin(0.5);
 
-    this.add.text(width / 2, height / 2 - 20, fact, {
-      fontFamily: 'Arial', fontSize: '16px', color: '#ffffff',
-      wordWrap: { width: pw - 60 }, align: 'center',
+    this.add.text(width / 2, height / 2 - 50, fact, {
+      fontFamily: 'Arial', fontSize: '20px', color: '#ffffff',
+      wordWrap: { width: pw - 60 }, align: 'center', lineSpacing: 4,
     }).setOrigin(0.5, 0);
 
-    // Continue button
-    const contBtn = this.add.rectangle(width / 2, height / 2 + 130, 200, 48, this.data_.accentColor)
-      .setInteractive({ useHandCursor: true });
-    this.add.text(width / 2, height / 2 + 130, 'Continue →', {
-      fontFamily: 'Arial', fontSize: '20px', color: '#ffffff',
+    // Continue button — rounded, kid-friendly
+    const bx = width / 2, by = height / 2 + 130;
+    const bw = 260, bh = 60, br = 30;  // pill shape
+    const btnGfx = this.add.graphics();
+    const drawCont = (hover: boolean) => {
+      btnGfx.clear();
+      btnGfx.fillStyle(0x000000, 0.3);
+      btnGfx.fillRoundedRect(bx - bw / 2 + 3, by - bh / 2 + 5, bw, bh, br);
+      btnGfx.fillStyle(hover ? 0x27ae60 : this.data_.accentColor, 1);
+      btnGfx.fillRoundedRect(bx - bw / 2, by - bh / 2, bw, bh, br);
+      btnGfx.fillStyle(0xffffff, 0.15);
+      btnGfx.fillRoundedRect(bx - bw / 2 + 6, by - bh / 2 + 4, bw - 12, bh / 2 - 4,
+        { tl: br - 4, tr: br - 4, bl: 0, br: 0 });
+    };
+    drawCont(false);
+    this.add.text(bx, by, 'Continue →', {
+      fontFamily: 'Arial Black, Arial', fontSize: '22px', color: '#ffffff',
     }).setOrigin(0.5);
-
-    contBtn.on('pointerdown', () => {
+    const contHit = this.add.rectangle(bx, by, bw, bh, 0x000000, 0)
+      .setInteractive({ useHandCursor: true });
+    contHit.on('pointerover', () => drawCont(true));
+    contHit.on('pointerout',  () => drawCont(false));
+    contHit.on('pointerdown', () => {
       this.scene.stop();
       this.scene.resume('GameScene');
       this.data_.onAnswer(correct);

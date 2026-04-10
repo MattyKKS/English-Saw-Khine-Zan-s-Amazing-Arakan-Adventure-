@@ -23,9 +23,11 @@ interface EnemyObj {
   patrolLeft:  number;
   patrolRight: number;
   patrolDir:   number;
-  promptText?: Phaser.GameObjects.Text;
-  hpBg?:       Phaser.GameObjects.Rectangle;
-  hpBar?:      Phaser.GameObjects.Rectangle;
+  promptText?:  Phaser.GameObjects.Text;
+  hpBg?:        Phaser.GameObjects.Rectangle;
+  hpBar?:       Phaser.GameObjects.Rectangle;
+  soundTimer:   number;   // ms timestamp after which patrol sound may play again
+  wasAggro:     boolean;  // true while enemy is chasing — so aggro sound fires once per transition
 }
 
 interface GapDef { x: number; w: number; }
@@ -50,17 +52,15 @@ const PATROL_SPD  = 72;
 const CHASE_SPD   = 115;
 const PIT_DEATH_Y = GROUND_Y + 180;
 
-// spring: true pads launch player with BOUNCE_VEL — gives huge vertical height.
-// Keep spring pads spaced so the platform above is reachable only via spring.
-const PLATFORM_DEFS = [
+// spring: true → launch pad (green, coil visuals, triggers BOUNCE_VEL)
+const PLATFORM_DEFS: { x: number; y: number; w: number; spring: boolean }[] = [
   // Chain 1
   { x: 450,  y: 370, w: 150, spring: false },
   { x: 680,  y: 310, w: 140, spring: false },
   { x: 920,  y: 370, w: 150, spring: false },
 
-  // Spring 1 + high platform
-  { x: 1100, y: 360, w: 120, spring: true  },  // 🌟
-  { x: 1100, y: 190, w: 130, spring: false },  // only reachable via spring
+  // Spring 1
+  { x: 1100, y: 360, w: 120, spring: true  },
 
   // Chain 2
   { x: 1320, y: 310, w: 145, spring: false },
@@ -72,9 +72,8 @@ const PLATFORM_DEFS = [
   { x: 2180, y: 300, w: 135, spring: false },
   { x: 2380, y: 365, w: 140, spring: false },
 
-  // Spring 2 + high platform
-  { x: 2580, y: 355, w: 120, spring: true  },  // 🌟
-  { x: 2580, y: 185, w: 130, spring: false },  // only reachable via spring
+  // Spring 2
+  { x: 2580, y: 355, w: 120, spring: true  },
 
   // Chain 4
   { x: 2780, y: 305, w: 145, spring: false },
@@ -96,7 +95,7 @@ export class GameScene extends Phaser.Scene {
   private enemies:     EnemyObj[] = [];
   private coins:       Coin[]     = [];
   private gapDefs:     GapDef[]   = [];
-  private springXs:   number[]   = [];
+  private springXs:   { x: number; y: number }[] = [];
   private worldW      = BASE_WORLD_W;
   private sfx!:       SoundManager;
 
@@ -154,6 +153,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    // Phaser 3.90 auto-boots all scenes — guard against no data
+    if (!this.data_?.questions) return;
+
     const { width, height } = this.scale;
 
     // ── Camera & physics world ─────────────────────────────────────────────────
@@ -298,10 +300,15 @@ export class GameScene extends Phaser.Scene {
 
   private checkSpringBounce() {
     if (!this.playerBody.blocked.down) return;
-    for (const sx of this.springXs) {
-      if (Math.abs(this.player.x - sx) < 50) {
+    for (const sp of this.springXs) {
+      // Player must be horizontally over the pad AND near its surface.
+      // Spring pads are ~150-180px above ground (GROUND_Y=520); a player
+      // standing on the ground directly below would have a much higher Y
+      // value and would fail the surface check, preventing accidental triggers.
+      const onSurface = this.player.y < sp.y + 40;
+      if (Math.abs(this.player.x - sp.x) < 65 && onSurface) {
         this.playerBody.setVelocityY(BOUNCE_VEL);
-        this.canDoubleJump = true;   // grant a bonus double-jump after spring
+        this.canDoubleJump = true;
         this.floatText(this.player.x, this.player.y - 50, '🌟 SUPER JUMP!', 0xf5a623);
         this.cameras.main.shake(120, 0.006);
         this.sfx.spring();
@@ -500,24 +507,36 @@ export class GameScene extends Phaser.Scene {
         enemy.promptText.setPosition(enemy.sprite.x, enemy.sprite.y - 90);
 
         if (dist < AGGRO_DIST) {
+          if (!enemy.wasAggro) { enemy.wasAggro = true; this.sfx.enemyAggro(); }
           clampedChase(CHASE_SPD);
         } else {
+          enemy.wasAggro = false;
           if (enemy.sprite.x >= enemy.patrolRight) enemy.patrolDir = -1;
           if (enemy.sprite.x <= enemy.patrolLeft)  enemy.patrolDir = 1;
           enemy.body.setVelocityX(enemy.patrolDir * PATROL_SPD);
           enemy.sprite.setFlipX(enemy.patrolDir < 0);
+          if (this.time.now > enemy.soundTimer) {
+            enemy.soundTimer = this.time.now + 3000 + Math.random() * 2000;
+            this.sfx.enemyPatrol();
+          }
         }
       } else {
         // Out of prompt range — hide prompt
         if (enemy.promptText) { enemy.promptText.destroy(); enemy.promptText = undefined; }
 
         if (dist < AGGRO_DIST) {
+          if (!enemy.wasAggro) { enemy.wasAggro = true; this.sfx.enemyAggro(); }
           clampedChase(CHASE_SPD);
         } else {
+          enemy.wasAggro = false;
           if (enemy.sprite.x >= enemy.patrolRight) enemy.patrolDir = -1;
           if (enemy.sprite.x <= enemy.patrolLeft)  enemy.patrolDir = 1;
           enemy.body.setVelocityX(enemy.patrolDir * PATROL_SPD);
           enemy.sprite.setFlipX(enemy.patrolDir < 0);
+          if (this.time.now > enemy.soundTimer) {
+            enemy.soundTimer = this.time.now + 3000 + Math.random() * 2000;
+            this.sfx.enemyPatrol();
+          }
         }
       }
     }
@@ -645,7 +664,7 @@ export class GameScene extends Phaser.Scene {
     const scale = this.worldW / BASE_WORLD_W;  // stretch platforms to match world width
 
     for (const d of PLATFORM_DEFS) {
-      const px        = Math.round(d.x * scale);  // scaled X position
+      const px        = Math.round(d.x * scale);
       const isSpring  = d.spring;
       const topColor  = isSpring ? 0x00e676 : 0x4a7c3f;
       const bodyColor = isSpring ? 0x006b3a : 0x6b4c2a;
@@ -662,7 +681,7 @@ export class GameScene extends Phaser.Scene {
           gfx.fillRect(cx - 5, d.y + 8, 10, 12);
         }
         this.add.text(px, d.y - 14, '🌟', { fontSize: '18px' }).setOrigin(0.5).setDepth(2);
-        this.springXs.push(px);
+        this.springXs.push({ x: px, y: d.y });
       } else {
         for (let tx = px - d.w / 2 + 8; tx < px + d.w / 2; tx += 20) {
           gfx.fillStyle(0x3a6c2f, 1);
@@ -759,6 +778,7 @@ export class GameScene extends Phaser.Scene {
       inCombat: false, defeated: false,
       patrolLeft, patrolRight, patrolDir: -1,
       hpBg, hpBar,
+      soundTimer: 0, wasAggro: false,
     });
   }
 
@@ -802,42 +822,55 @@ export class GameScene extends Phaser.Scene {
   }
 
   private buildMobileControls(width: number, height: number) {
-    const btnY  = height - 65;
-    const alpha = 0.3;
-    const style = { fontSize: '30px', color: '#ffffff' };
+    // Responsive radius: clamp between 42–56px so buttons are large on all screens
+    const R    = Math.min(56, Math.max(42, Math.round(height * 0.12)));
+    const btnY = height - R - 14;
 
-    // Left
-    const lBtn = this.add.rectangle(70, btnY, 110, 90, 0xffffff, alpha)
-      .setScrollFactor(0).setDepth(15).setInteractive();
-    this.add.text(70, btnY, '◀', style).setOrigin(0.5).setScrollFactor(0).setDepth(16);
-    lBtn.on('pointerdown', () => { this.mobileLeft = true; });
-    lBtn.on('pointerup',   () => { this.mobileLeft = false; });
-    lBtn.on('pointerout',  () => { this.mobileLeft = false; });
+    // ── Helper: draw filled circle button (graphics + icon) ──────────────────
+    const makeBtn = (cx: number, cy: number, fillColor: number, fillAlpha: number, icon: string, iconSize: number) => {
+      const gfx = this.add.graphics().setScrollFactor(0).setDepth(15);
+      // Shadow
+      gfx.fillStyle(0x000000, 0.4);
+      gfx.fillCircle(cx + 3, cy + 4, R);
+      // Body
+      gfx.fillStyle(fillColor, fillAlpha);
+      gfx.fillCircle(cx, cy, R);
+      // Border
+      gfx.lineStyle(3, 0xffffff, 0.35);
+      gfx.strokeCircle(cx, cy, R);
+      // Top shine
+      gfx.fillStyle(0xffffff, 0.18);
+      gfx.fillCircle(cx - R * 0.25, cy - R * 0.3, R * 0.5);
 
-    // Right
-    const rBtn = this.add.rectangle(200, btnY, 110, 90, 0xffffff, alpha)
-      .setScrollFactor(0).setDepth(15).setInteractive();
-    this.add.text(200, btnY, '▶', style).setOrigin(0.5).setScrollFactor(0).setDepth(16);
-    rBtn.on('pointerdown', () => { this.mobileRight = true; });
-    rBtn.on('pointerup',   () => { this.mobileRight = false; });
-    rBtn.on('pointerout',  () => { this.mobileRight = false; });
+      this.add.text(cx, cy, icon, { fontSize: `${iconSize}px`, color: '#ffffff' })
+        .setOrigin(0.5).setScrollFactor(0).setDepth(16);
 
-    // Fight (left of right pair) | Jump (right of right pair)
-    const aBtnX = width - 195;
-    const jBtnX = width - 65;
+      // Invisible hit rectangle (slightly larger than circle for easier tapping)
+      return this.add.rectangle(cx, cy, R * 2 + 8, R * 2 + 8, 0x000000, 0)
+        .setScrollFactor(0).setDepth(17).setInteractive();
+    };
 
-    const aBtn = this.add.rectangle(aBtnX, btnY, 110, 90, 0xf5a623, 0.45)
-      .setScrollFactor(0).setDepth(15).setInteractive();
-    this.add.text(aBtnX, btnY, '⚔️', { fontSize: '30px' })
-      .setOrigin(0.5).setScrollFactor(0).setDepth(16);
-    aBtn.on('pointerdown', () => {
+    // ── Left ─────────────────────────────────────────────────────────────────
+    const lHit = makeBtn(R + 10, btnY, 0x2255bb, 0.65, '◀', Math.round(R * 0.70));
+    lHit.on('pointerdown', () => { this.mobileLeft = true; });
+    lHit.on('pointerup',   () => { this.mobileLeft = false; });
+    lHit.on('pointerout',  () => { this.mobileLeft = false; });
+
+    // ── Right ─────────────────────────────────────────────────────────────────
+    const rHit = makeBtn(R * 3 + 20, btnY, 0x2255bb, 0.65, '▶', Math.round(R * 0.70));
+    rHit.on('pointerdown', () => { this.mobileRight = true; });
+    rHit.on('pointerup',   () => { this.mobileRight = false; });
+    rHit.on('pointerout',  () => { this.mobileRight = false; });
+
+    // ── Fight ─────────────────────────────────────────────────────────────────
+    const aHit = makeBtn(width - R * 3 - 20, btnY, 0xcc5500, 0.75, '⚔️', Math.round(R * 0.65));
+    aHit.on('pointerdown', () => {
       if (!this.isQuizOpen && !this.gameOver) this.tryAttackNearbyEnemy();
     });
 
-    const jBtn = this.add.rectangle(jBtnX, btnY, 110, 90, 0xffffff, alpha)
-      .setScrollFactor(0).setDepth(15).setInteractive();
-    this.add.text(jBtnX, btnY, '▲', style).setOrigin(0.5).setScrollFactor(0).setDepth(16);
-    jBtn.on('pointerdown', () => {
+    // ── Jump ──────────────────────────────────────────────────────────────────
+    const jHit = makeBtn(width - R - 10, btnY, 0x1a8a3a, 0.75, '▲', Math.round(R * 0.70));
+    jHit.on('pointerdown', () => {
       if (!this.isQuizOpen && !this.gameOver) {
         if (this.playerBody.blocked.down) {
           this.playerBody.setVelocityY(JUMP_VEL);
@@ -1055,12 +1088,29 @@ export class GameScene extends Phaser.Scene {
   }
 
   private buildBtn(x: number, y: number, label: string, color: number, cb: () => void) {
-    const btn = this.add.rectangle(x, y, 190, 50, color)
-      .setScrollFactor(0).setDepth(31).setInteractive({ useHandCursor: true });
-    this.add.text(x, y, label, { fontFamily: 'Arial', fontSize: '20px', color: '#fff' })
-      .setOrigin(0.5).setScrollFactor(0).setDepth(32);
-    btn.on('pointerdown', cb);
-    btn.on('pointerover',  () => btn.setFillStyle(Phaser.Display.Color.ValueToColor(color).lighten(15).color));
-    btn.on('pointerout',   () => btn.setFillStyle(color));
+    const W = 220, H = 62, R = 20;
+    const lite = Phaser.Display.Color.ValueToColor(color).lighten(18).color;
+
+    const gfx = this.add.graphics().setScrollFactor(0).setDepth(31);
+    const draw = (hover: boolean) => {
+      gfx.clear();
+      gfx.fillStyle(0x000000, 0.35);
+      gfx.fillRoundedRect(x - W / 2 + 4, y - H / 2 + 6, W, H, R);
+      gfx.fillStyle(hover ? lite : color, 1);
+      gfx.fillRoundedRect(x - W / 2, y - H / 2, W, H, R);
+      gfx.fillStyle(0xffffff, 0.18);
+      gfx.fillRoundedRect(x - W / 2 + 6, y - H / 2 + 4, W - 12, H / 2 - 4, { tl: R - 4, tr: R - 4, bl: 0, br: 0 });
+    };
+    draw(false);
+
+    const hit = this.add.rectangle(x, y, W, H, 0x000000, 0)
+      .setScrollFactor(0).setDepth(32).setInteractive({ useHandCursor: true });
+    this.add.text(x, y + 1, label, {
+      fontFamily: 'Arial Black, Arial', fontSize: '22px', color: '#ffffff',
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(33);
+
+    hit.on('pointerdown', cb);
+    hit.on('pointerover',  () => draw(true));
+    hit.on('pointerout',   () => draw(false));
   }
 }
