@@ -13,47 +13,19 @@
 export class SoundManager {
   private ctx: AudioContext;
   private master: GainNode;
-  private bgmPlaying = false;
-  private bgmTimer: ReturnType<typeof setTimeout> | null = null;
-  private bgmNodes: OscillatorNode[] = [];
-  private bgmNoteIndex = 0;
-
-  // ── Two BGM sequences ──────────────────────────────────────────────────────
-
-  /** Menu — gentle, slower (60 bpm feel) */
-  private readonly MENU_BGM: Array<[number, number]> = [
-    [523, 0.5],[659, 0.25],[784, 0.5],[659, 0.25],[523, 0.5],
-    [587, 0.5],[659, 0.75],[0, 0.25],
-    [784, 0.5],[880, 0.25],[784, 0.5],[659, 0.25],[523, 0.5],
-    [659, 0.5],[784, 1.0], [0, 0.5],
-    [392, 0.5],[523, 0.25],[659, 0.5],[523, 0.25],[392, 0.5],
-    [440, 0.5],[523, 0.75],[0, 0.25],
-    [523, 0.25],[659, 0.25],[784, 0.25],[880, 0.25],
-    [784, 0.5],[659, 0.5],[523, 1.0], [0, 0.5],
-  ];
-
-  /** Game — upbeat, slightly faster (88 bpm feel) */
-  private readonly GAME_BGM: Array<[number, number]> = [
-    [523, 0.3],[659, 0.15],[784, 0.3],[659, 0.15],[523, 0.3],
-    [587, 0.3],[659, 0.45],[0, 0.15],
-    [784, 0.3],[880, 0.15],[784, 0.3],[659, 0.15],[523, 0.3],
-    [659, 0.3],[784, 0.6], [0, 0.3],
-    [392, 0.3],[523, 0.15],[659, 0.3],[784, 0.3],[880, 0.3],
-    [784, 0.15],[659, 0.3],[523, 0.45],[0, 0.15],
-    [523, 0.2],[659, 0.2],[784, 0.2],[880, 0.2],
-    [784, 0.2],[659, 0.2],[523, 0.6], [0, 0.4],
-  ];
-
-  private currentBgm: Array<[number, number]> = this.MENU_BGM;
+  private scene: Phaser.Scene;
+  private bgmTrack: Phaser.Sound.BaseSound | null = null;
 
   // ── Lifecycle ──────────────────────────────────────────────────────────────
 
   constructor(scene: Phaser.Scene) {
+    this.scene = scene;
     const sm = scene.sound as Phaser.Sound.WebAudioSoundManager;
     this.ctx = sm.context;
 
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.45;
+    // SFX baseline louder than BGM — default 0.72
+    this.master.gain.value = parseFloat(localStorage.getItem('arakan_sfx_vol') ?? '0.72');
     this.master.connect(this.ctx.destination);
   }
 
@@ -188,75 +160,47 @@ export class SoundManager {
     this.sweep(420, 260, 0.15, 'sawtooth', 0.10, 0.12);
   }
 
-  // ── Background music ───────────────────────────────────────────────────────
+  // ── Background music (MP3) ────────────────────────────────────────────────
 
   startMenuBgm() {
-    this.currentBgm = this.MENU_BGM;
-    this._startBgm();
+    this.playBgm('bgm_menu');
   }
 
   startGameBgm() {
-    this.currentBgm = this.GAME_BGM;
-    this._startBgm();
+    this.playBgm('bgm_game');
   }
 
-  private _startBgm() {
+  private playBgm(key: string) {
     if (!this.isMusicOn()) return;
-    if (this.bgmPlaying) this.stopBgm();
-    this.bgmPlaying = true;
-    this.bgmNoteIndex = 0;
-    this._scheduleBgmNote(this.ctx.currentTime + 0.1);
-  }
-
-  private _scheduleBgmNote(startTime: number) {
-    if (!this.bgmPlaying) return;
-
-    const [freq, dur] = this.currentBgm[this.bgmNoteIndex];
-
-    if (freq > 0) {
-      const osc   = this.ctx.createOscillator();
-      const gain  = this.ctx.createGain();
-      const filt  = this.ctx.createBiquadFilter();
-
-      filt.type = 'lowpass';
-      filt.frequency.value = 1800;
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, startTime);
-
-      const attack = 0.02;
-      const release = Math.min(0.06, dur * 0.25);
-      const sustain = dur - attack - release;
-
-      gain.gain.setValueAtTime(0.001, startTime);
-      gain.gain.linearRampToValueAtTime(0.16, startTime + attack);
-      if (sustain > 0) gain.gain.setValueAtTime(0.16, startTime + attack + sustain);
-      gain.gain.linearRampToValueAtTime(0.001, startTime + dur);
-
-      osc.connect(filt);
-      filt.connect(gain);
-      gain.connect(this.master);
-
-      osc.start(startTime);
-      osc.stop(startTime + dur + 0.02);
-      this.bgmNodes.push(osc);
+    if (this.bgmTrack) {
+      if ((this.bgmTrack as Phaser.Sound.WebAudioSound).key === key && this.bgmTrack.isPlaying) return;
+      this.stopBgm();
     }
-
-    this.bgmNoteIndex = (this.bgmNoteIndex + 1) % this.currentBgm.length;
-    const nextStart = startTime + dur;
-    const delayMs   = Math.max(0, (nextStart - this.ctx.currentTime) * 1000 - 30);
-
-    this.bgmTimer = setTimeout(() => this._scheduleBgmNote(nextStart), delayMs);
+    // BGM default 0.38 — quieter baseline so SFX cuts through
+    const bgmVol = parseFloat(localStorage.getItem('arakan_bgm_vol') ?? '0.38');
+    this.bgmTrack = this.scene.sound.add(key, { loop: true, volume: bgmVol });
+    this.bgmTrack.play();
   }
 
   stopBgm() {
-    this.bgmPlaying = false;
-    if (this.bgmTimer) { clearTimeout(this.bgmTimer); this.bgmTimer = null; }
-    this.bgmNodes.forEach(o => { try { o.stop(); } catch (_) {/* already stopped */} });
-    this.bgmNodes = [];
+    if (this.bgmTrack) {
+      this.bgmTrack.stop();
+      this.bgmTrack.destroy();
+      this.bgmTrack = null;
+    }
   }
 
-  setMasterVolume(v: number) {
+  /** Adjust BGM volume (0–1). Persists to localStorage. */
+  setBgmVolume(v: number) {
+    localStorage.setItem('arakan_bgm_vol', String(v));
+    if (this.bgmTrack) {
+      (this.bgmTrack as Phaser.Sound.WebAudioSound).setVolume(v);
+    }
+  }
+
+  /** Adjust SFX volume (0–1). Persists to localStorage. */
+  setSfxVolume(v: number) {
+    localStorage.setItem('arakan_sfx_vol', String(v));
     this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
   }
 }

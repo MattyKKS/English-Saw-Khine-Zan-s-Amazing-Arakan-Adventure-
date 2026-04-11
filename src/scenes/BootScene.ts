@@ -56,11 +56,9 @@ export class BootScene extends Phaser.Scene {
     this.load.image('enemy_small', 'assets/images/enemy_small.png');
     this.load.image('enemy_big',   'assets/images/enemy_big.png');
 
-    // ── Audio ────────────────────────────────────────────────────────────────
-    // this.load.audio('bgm_menu',    'assets/audio/menu_theme.mp3');
-    // this.load.audio('sfx_correct', 'assets/audio/correct.mp3');
-    // this.load.audio('sfx_wrong',   'assets/audio/wrong.mp3');
-    // this.load.audio('sfx_jump',    'assets/audio/jump.mp3');
+    // ── Background music ──────────────────────────────────────────────────────
+    this.load.audio('bgm_menu', 'assets/audio/fairies-in-the-garden-monument-music-main-version-28276-02-04.mp3');
+    this.load.audio('bgm_game', 'assets/audio/pixeltown-color-parade-main-version-41716-01-53.mp3');
   }
 
   create() {

@@ -34,18 +34,24 @@ export class WorldMapScene extends Phaser.Scene {
       this.add.circle(sx, sy, sr, 0xffffff, Phaser.Math.FloatBetween(0.3, 1));
     }
 
-    // Title
-    this.add.text(width / 2, 48, isMM ? 'စောခိုင်ဇံ၏ အံ့ဖွယ် အာရကန်စွန့်စားခန်း' : "Saw Khine Zan's Amazing Arakan Adventure", {
+    // Title — two lines so it doesn't overlap the toolbar buttons
+    const titleLine1 = isMM ? 'စောခိုင်ဇံ၏' : "Saw Khine Zan's";
+    const titleLine2 = isMM ? 'အံ့ဖွယ် အာရကန်စွန့်စားခန်း' : 'Amazing Arakan Adventure';
+
+    const titleStyle: Phaser.Types.GameObjects.Text.TextStyle = {
       fontFamily: 'Georgia, serif',
-      fontSize: '40px',
+      fontSize: '36px',
       color: '#f5a623',
       stroke: '#000000',
       strokeThickness: 4,
-    }).setOrigin(0.5);
+    };
 
-    this.add.text(width / 2, 94, isMM ? 'သင်၏ကမ္ဘာကို ရွေးချယ်ပါ' : 'Choose your world', {
+    this.add.text(width / 2, 32, titleLine1, titleStyle).setOrigin(0.5);
+    this.add.text(width / 2, 72, titleLine2, titleStyle).setOrigin(0.5);
+
+    this.add.text(width / 2, 108, isMM ? 'သင်၏ကမ္ဘာကို ရွေးချယ်ပါ' : 'Choose your world', {
       fontFamily: 'Arial',
-      fontSize: '22px',
+      fontSize: '20px',
       color: '#ccccff',
       stroke: '#00000055',
       strokeThickness: 2,
@@ -54,7 +60,7 @@ export class WorldMapScene extends Phaser.Scene {
     // World cards
     const gridW = COLS * CARD_W + (COLS - 1) * CARD_GAP;
     const startX = (width - gridW) / 2;
-    const startY = 140;
+    const startY = 128;
 
     WORLDS.forEach((world, idx) => {
       const col = idx % COLS;
@@ -78,7 +84,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.buildLangToggle(width, height);
 
     // Settings button (beside language toggle)
-    this.buildSettingsButton(width);
+    this.buildSettingsButton(width, height);
 
     // Fullscreen toggle button (beside settings)
     this.buildFullscreenButton(width);
@@ -149,144 +155,226 @@ export class WorldMapScene extends Phaser.Scene {
     }
   }
 
-  private buildSettingsButton(width: number) {
-    // 44×44 circle button, sits just left of the lang toggle
-    // Lang toggle center: width - 12 - 76 = width - 88; its left edge: width - 164
-    // Settings circle: gap 10px, radius 22 → center at width - 164 - 10 - 22 = width - 196
-    const R  = 22;
-    const bx = width - 196;
-    const by = 28;
+  private buildSettingsButton(width: number, height: number) {
+    const R  = 28;
+    const bx = width - 240;
+    const by = 36;
 
-    const getMusicOn = () => localStorage.getItem('arakan_music') !== '0';
-    const getSfxOn   = () => localStorage.getItem('arakan_sfx')   !== '0';
+    const getMusicOn  = () => localStorage.getItem('arakan_music') !== '0';
+    const getSfxOn    = () => localStorage.getItem('arakan_sfx')   !== '0';
+    const getBgmVol   = () => parseFloat(localStorage.getItem('arakan_bgm_vol') ?? '0.38');
+    const getSfxVol   = () => parseFloat(localStorage.getItem('arakan_sfx_vol') ?? '0.72');
 
-    // ── Circle button ────────────────────────────────────────────────────────
+    // ── Gear circle button ────────────────────────────────────────────────────
     const circleBg = this.add.graphics();
     const drawCircle = (hover: boolean) => {
       circleBg.clear();
-      // Shadow
       circleBg.fillStyle(0x000000, 0.35);
       circleBg.fillCircle(bx + 2, by + 3, R);
-      // Body
       circleBg.fillStyle(hover ? 0x2e2e7e : 0x12123a, 1);
       circleBg.fillCircle(bx, by, R);
-      // Border
       circleBg.lineStyle(2, 0xf5a623, 1);
       circleBg.strokeCircle(bx, by, R);
-      // Top shine
       circleBg.fillStyle(0xffffff, 0.10);
       circleBg.fillCircle(bx - 4, by - 6, R * 0.55);
     };
     drawCircle(false);
 
     this.add.text(bx, by, '⚙', {
-      fontFamily: 'Arial', fontSize: '22px', color: '#f5a623',
+      fontFamily: 'Arial', fontSize: '28px', color: '#f5a623',
     }).setOrigin(0.5);
 
-    const hitZone = this.add.circle(bx, by, R, 0x000000, 0)
+    const gearHit = this.add.rectangle(bx, by, R * 2, R * 2, 0x000000, 0)
       .setInteractive({ useHandCursor: true });
 
-    // ── Settings panel ───────────────────────────────────────────────────────
-    const panelW = 240;
-    const panelH = 148;
-    const panelX = bx - panelW + R + 8;   // align panel right edge near button
+    // ── Panel geometry ────────────────────────────────────────────────────────
+    const panelW = 280;
+    const panelH = 288;
+    const panelX = Math.min(bx + R - panelW, width - panelW - 8); // stay on screen
     const panelY = by + R + 8;
 
+    // ── Full-screen backdrop — tap anywhere outside to close (iOS safe) ───────
+    const backdrop = this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0)
+      .setDepth(48).setVisible(false).setInteractive();
+
+    // ── Panel graphics ────────────────────────────────────────────────────────
     const panelGfx = this.add.graphics().setDepth(50).setVisible(false);
     const drawPanel = () => {
       panelGfx.clear();
-      panelGfx.fillStyle(0x0d0d2e, 0.97);
-      panelGfx.fillRoundedRect(panelX, panelY, panelW, panelH, 12);
-      panelGfx.lineStyle(2, 0xf5a623, 0.6);
-      panelGfx.strokeRoundedRect(panelX, panelY, panelW, panelH, 12);
+      panelGfx.fillStyle(0x0d0d2e, 0.98);
+      panelGfx.fillRoundedRect(panelX, panelY, panelW, panelH, 14);
+      panelGfx.lineStyle(2, 0xf5a623, 0.8);
+      panelGfx.strokeRoundedRect(panelX, panelY, panelW, panelH, 14);
+      // accent bar
+      panelGfx.fillStyle(0xf5a623, 1);
+      panelGfx.fillRoundedRect(panelX + 2, panelY + 2, panelW - 4, 6,
+        { tl: 12, tr: 12, bl: 0, br: 0 });
     };
     drawPanel();
 
-    // Panel title
-    const panelTitle = this.add.text(panelX + panelW / 2, panelY + 18, 'Settings', {
-      fontFamily: 'Georgia, serif', fontSize: '16px', color: '#f5a623',
+    const panelTitle = this.add.text(panelX + panelW / 2, panelY + 20, '⚙  Settings', {
+      fontFamily: 'Georgia, serif', fontSize: '18px', color: '#f5a623',
     }).setDepth(51).setOrigin(0.5).setVisible(false);
 
-    // Row helper
-    const makeRow = (
+    // ── Toggle row helper (full-row hit zone — reliable on iOS) ───────────────
+    const makeToggleRow = (
       label: string,
-      rowY: number,
+      rowCY: number,
       isOn: () => boolean,
       storageKey: string,
+      onToggle?: (on: boolean) => void,
     ) => {
-      const lbl = this.add.text(panelX + 16, rowY, label, {
-        fontFamily: 'Arial', fontSize: '15px', color: '#ddddff',
-      }).setDepth(51).setVisible(false);
+      // Row background (highlight on hover)
+      const rowBg = this.add.rectangle(panelX + panelW / 2, rowCY, panelW - 4, 42, 0xffffff, 0)
+        .setDepth(51).setVisible(false);
 
-      const pillW = 50, pillH = 24, pillR = 12;
-      const pillX = panelX + panelW - 16 - pillW;
+      const lbl = this.add.text(panelX + 18, rowCY, label, {
+        fontFamily: 'Arial', fontSize: '16px', color: '#ddddff',
+      }).setDepth(52).setOrigin(0, 0.5).setVisible(false);
 
-      const pill = this.add.graphics().setDepth(51).setVisible(false);
-      const dot  = this.add.circle(0, 0, 9, 0xffffff).setDepth(52).setVisible(false);
+      const pillW = 56, pillH = 28, pillR = 14;
+      const pillX = panelX + panelW - 18 - pillW;
+
+      const pill = this.add.graphics().setDepth(52).setVisible(false);
+      const dot  = this.add.circle(0, 0, 11, 0xffffff).setDepth(53).setVisible(false);
 
       const drawPill = () => {
         const on = isOn();
         pill.clear();
         pill.fillStyle(on ? 0x27ae60 : 0x444466, 1);
-        pill.fillRoundedRect(pillX, rowY - pillH / 2, pillW, pillH, pillR);
+        pill.fillRoundedRect(pillX, rowCY - pillH / 2, pillW, pillH, pillR);
         dot.setPosition(
-          on ? pillX + pillW - 14 : pillX + 14,
-          rowY,
+          on ? pillX + pillW - 16 : pillX + 16,
+          rowCY,
         );
         dot.setFillStyle(on ? 0xffffff : 0x888899);
       };
       drawPill();
 
-      const hit = this.add.rectangle(
-        pillX + pillW / 2, rowY, pillW + 8, pillH + 8, 0x000000, 0,
-      ).setDepth(53).setInteractive({ useHandCursor: true }).setVisible(false);
+      // Full-row hit zone — much easier to tap on touch screens
+      const hit = this.add.rectangle(panelX + panelW / 2, rowCY, panelW - 4, 42, 0x000000, 0)
+        .setDepth(54).setInteractive({ useHandCursor: true }).setVisible(false);
 
+      hit.on('pointerover', () => rowBg.setFillStyle(0xffffff, 0.06));
+      hit.on('pointerout',  () => rowBg.setFillStyle(0xffffff, 0));
       hit.on('pointerdown', () => {
         const next = !isOn();
         localStorage.setItem(storageKey, next ? '1' : '0');
         drawPill();
-        if (storageKey === 'arakan_music') {
-          if (next) this.sfx.startMenuBgm(); else this.sfx.stopBgm();
-        }
+        onToggle?.(next);
       });
 
-      return { lbl, pill, dot, hit };
+      return { rowBg, lbl, pill, dot, hit };
     };
 
-    const musicRow = makeRow('🎵  Music',    panelY + 58, getMusicOn, 'arakan_music');
-    const sfxRow   = makeRow('🔊  Sound FX', panelY + 108, getSfxOn,   'arakan_sfx');
+    const musicRow = makeToggleRow('🎵  Music', panelY + 58, getMusicOn, 'arakan_music', (on) => {
+      if (on) this.sfx.startMenuBgm(); else this.sfx.stopBgm();
+    });
+    const sfxRow = makeToggleRow('🔊  Sound FX', panelY + 106, getSfxOn, 'arakan_sfx');
 
+    // ── Slider builder helper ─────────────────────────────────────────────────
+    const makeSlider = (
+      labelText: string,
+      labelY: number,
+      trackCY: number,
+      getV: () => number,
+      color: number,
+      onApply: (v: number) => void,
+    ) => {
+      const lbl = this.add.text(panelX + 18, labelY, labelText, {
+        fontFamily: 'Arial', fontSize: '15px', color: '#aaaacc',
+      }).setDepth(52).setOrigin(0, 0.5).setVisible(false);
+
+      const trackX = panelX + 18;
+      const trackW = panelW - 36;
+      const trackH = 8;
+      const thumbR = 13;
+
+      const gfx = this.add.graphics().setDepth(52).setVisible(false);
+      let val = getV();
+
+      const draw = (v: number) => {
+        gfx.clear();
+        gfx.fillStyle(0x333366, 1);
+        gfx.fillRoundedRect(trackX, trackCY - trackH / 2, trackW, trackH, 4);
+        gfx.fillStyle(color, 1);
+        gfx.fillRoundedRect(trackX, trackCY - trackH / 2, trackW * v, trackH, 4);
+        const tx = trackX + trackW * v;
+        gfx.fillStyle(0x000000, 0.3);
+        gfx.fillCircle(tx + 2, trackCY + 2, thumbR);
+        gfx.fillStyle(0xffffff, 1);
+        gfx.fillCircle(tx, trackCY, thumbR);
+        gfx.lineStyle(2, color, 1);
+        gfx.strokeCircle(tx, trackCY, thumbR);
+      };
+      draw(val);
+
+      const hit = this.add.rectangle(
+        trackX + trackW / 2, trackCY, trackW + thumbR * 2, thumbR * 2 + 8, 0x000000, 0,
+      ).setDepth(55).setInteractive({ useHandCursor: true }).setVisible(false);
+
+      const apply = (pointerX: number) => {
+        val = Phaser.Math.Clamp((pointerX - trackX) / trackW, 0, 1);
+        draw(val);
+        onApply(val);
+      };
+      hit.on('pointerdown', (ptr: Phaser.Input.Pointer) => apply(ptr.x));
+      hit.on('pointermove', (ptr: Phaser.Input.Pointer) => { if (ptr.isDown) apply(ptr.x); });
+
+      const refresh = () => { val = getV(); draw(val); };
+      return { lbl, gfx, hit, refresh };
+    };
+
+    // BGM volume slider
+    const bgmSlider = makeSlider(
+      '🎵 Music Volume', panelY + 148, panelY + 170,
+      getBgmVol, 0x3498db,
+      (v) => this.sfx.setBgmVolume(v),
+    );
+
+    // SFX volume slider
+    const sfxSlider = makeSlider(
+      '🔊 FX Volume', panelY + 204, panelY + 226,
+      getSfxVol, 0xe67e22,
+      (v) => this.sfx.setSfxVolume(v),
+    );
+
+    // ── Panel items list ──────────────────────────────────────────────────────
     const allPanelItems: Phaser.GameObjects.GameObject[] = [
       panelGfx, panelTitle,
-      musicRow.lbl, musicRow.pill, musicRow.dot, musicRow.hit,
-      sfxRow.lbl,   sfxRow.pill,   sfxRow.dot,   sfxRow.hit,
+      musicRow.rowBg, musicRow.lbl, musicRow.pill, musicRow.dot, musicRow.hit,
+      sfxRow.rowBg,   sfxRow.lbl,   sfxRow.pill,   sfxRow.dot,   sfxRow.hit,
+      bgmSlider.lbl, bgmSlider.gfx, bgmSlider.hit,
+      sfxSlider.lbl, sfxSlider.gfx, sfxSlider.hit,
     ];
 
     let open = false;
-    const setPanelVisible = (v: boolean) => {
-      open = v;
-      allPanelItems.forEach(o => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(v));
+    const closePanel = () => {
+      open = false;
+      backdrop.setVisible(false);
+      allPanelItems.forEach(o => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(false));
+    };
+    const openPanel = () => {
+      open = true;
       drawPanel();
+      bgmSlider.refresh();
+      sfxSlider.refresh();
+      backdrop.setVisible(true);
+      allPanelItems.forEach(o => (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(true));
     };
 
-    hitZone.on('pointerover', () => drawCircle(true));
-    hitZone.on('pointerout',  () => drawCircle(false));
-    hitZone.on('pointerdown', () => setPanelVisible(!open));
-
-    this.input.on('pointerdown', (_ptr: Phaser.Input.Pointer, targets: Phaser.GameObjects.GameObject[]) => {
-      if (open && !targets.includes(hitZone) && !allPanelItems.some(o => targets.includes(o))) {
-        setPanelVisible(false);
-      }
-    });
+    gearHit.on('pointerover', () => drawCircle(true));
+    gearHit.on('pointerout',  () => drawCircle(false));
+    gearHit.on('pointerdown', () => open ? closePanel() : openPanel());
+    backdrop.on('pointerdown', () => closePanel());
   }
 
   private buildFullscreenButton(width: number) {
-    // 44×44 circle button, sits just left of the settings button
-    // Settings center: width - 196; its left edge: width - 218
-    // Fullscreen circle: gap 10px, radius 22 → center at width - 218 - 10 - 22 = width - 250
-    const R  = 22;
-    const bx = width - 250;
-    const by = 28;
+    // 56×56 circle. Settings center width-240, its left edge width-268.
+    // Gap 12 + R 28 → center at width-308
+    const R  = 28;
+    const bx = width - 308;
+    const by = 36;
 
     const bg = this.add.graphics();
     const drawBg = (hover: boolean) => {
@@ -304,7 +392,7 @@ export class WorldMapScene extends Phaser.Scene {
 
     const getLabel = () => document.fullscreenElement ? '✕⛶' : '⛶';
     const iconText = this.add.text(bx, by, getLabel(), {
-      fontFamily: 'Arial', fontSize: '20px', color: '#ccccff',
+      fontFamily: 'Arial', fontSize: '26px', color: '#ccccff',
     }).setOrigin(0.5);
 
     const toggle = () => {
@@ -335,10 +423,10 @@ export class WorldMapScene extends Phaser.Scene {
     const lang = localStorage.getItem('arakan_lang') ?? 'en';
     const isMM = lang === 'mm';
 
-    // Larger pill toggle — 152×44, right-aligned with 12px margin
-    const BW = 152, BH = 44, R = 22;
+    // Pill toggle — 176×54, right-aligned with 12px margin
+    const BW = 176, BH = 54, R = 27;
     const btnX = width - 12 - BW / 2;
-    const btnY = 28;
+    const btnY = 36;
 
     const bg = this.add.graphics();
     bg.fillStyle(0x12123a, 1);
@@ -356,12 +444,12 @@ export class WorldMapScene extends Phaser.Scene {
     );
 
     this.add.text(btnX - BW / 4, btnY, 'EN', {
-      fontFamily: 'Arial Black, Arial', fontSize: '16px',
+      fontFamily: 'Arial Black, Arial', fontSize: '20px',
       color: isMM ? '#666688' : '#f5a623',
     }).setOrigin(0.5);
 
     this.add.text(btnX + BW / 4, btnY, 'မြန်မာ', {
-      fontFamily: 'Arial', fontSize: '15px',
+      fontFamily: 'Arial', fontSize: '18px',
       color: isMM ? '#f5a623' : '#666688',
     }).setOrigin(0.5);
 

@@ -822,9 +822,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private buildMobileControls(width: number, height: number) {
-    // Responsive radius: clamp between 42–56px so buttons are large on all screens
-    const R    = Math.min(56, Math.max(42, Math.round(height * 0.12)));
-    const btnY = height - R - 14;
+    // Responsive radius: clamp between 54–72px — bigger for mobile/iPad readability
+    const R    = Math.min(72, Math.max(54, Math.round(height * 0.14)));
+    const btnY = height - R - 16;
 
     // ── Helper: draw filled circle button (graphics + icon) ──────────────────
     const makeBtn = (cx: number, cy: number, fillColor: number, fillAlpha: number, icon: string, iconSize: number) => {
